@@ -146,3 +146,27 @@ test('父笔记在 Markdown 里列出下级笔记', async () => {
     assert.ok(r.json.files['nodes/cat-arch.md'].includes('## 下级笔记'));
   } finally { await ctx.close(); }
 });
+
+test('提案采纳后记录精确落点 appliedTarget', async () => {
+  const ctx = await setup();
+  try {
+    let r = await ctx.write('POST', 'proposals', {
+      kind: 'upsert_node',
+      payload: { parentId: 'cat-arch', title: 'FlashAttention', summary: 'IO 感知分块', rationale: '测试落点' },
+    });
+    r = await ctx.write('POST', `proposals/${r.json.result.id}/accept`, {});
+    const targetNodeId = r.json.result.appliedTarget?.nodeId;
+    assert.equal(r.json.result.appliedTarget?.kind, 'node');
+    assert.equal(r.json.result.appliedTarget?.isNew, true);
+    assert.ok(r.json.nodes.some(node => node.id === targetNodeId));
+
+    r = await ctx.write('POST', 'proposals', {
+      kind: 'append_note_block',
+      payload: { nodeId: targetNodeId, blockTitle: 'Tiling 原理', tag: '核心原理', content: 'SRAM 分块', rationale: '测试小节落点' },
+    });
+    r = await ctx.write('POST', `proposals/${r.json.result.id}/accept`, {});
+    assert.equal(r.json.result.appliedTarget?.kind, 'block');
+    assert.equal(r.json.result.appliedTarget?.nodeId, targetNodeId);
+    assert.ok(r.json.nodes.find(node => node.id === targetNodeId).note.blocks.some(b => b.id === r.json.result.appliedTarget?.blockId));
+  } finally { await ctx.close(); }
+});

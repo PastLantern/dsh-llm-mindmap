@@ -116,6 +116,16 @@ export interface AnchoredThread {
   messages: ThreadMessage[];
 }
 
+export interface ProposalAppliedTarget {
+  kind: 'node' | 'block' | 'problem';
+  nodeId: string;
+  blockId?: string;
+  parentNodeId?: string;
+  problemId?: string;
+  variantId?: string;
+  isNew?: boolean;
+}
+
 export interface Proposal {
   id: string;
   kind: ProposalKind;
@@ -123,6 +133,7 @@ export interface Proposal {
   rationale: string;
   sourceExcerpt?: string;
   payload: Record<string, unknown>;
+  appliedTarget?: ProposalAppliedTarget;
   createdAt: string;
   decidedAt?: string | null;
 }

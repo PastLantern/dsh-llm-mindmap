@@ -42,12 +42,18 @@ export const MindMapNodeCard: React.FC<NodeProps<Node<FlowNodeData>>> = ({ data,
     data.diffState === 'added' ? 'diff-added' : '',
     data.diffState === 'promoted' ? 'diff-promoted' : '',
     data.diffState === 'modified' ? 'diff-modified' : '',
+    data.isJustLanded ? 'just-landed' : '',
   ]
     .filter(Boolean)
     .join(' ');
 
   return (
     <div className={classes}>
+      {data.isJustLanded && (
+        <span className="landing-badge">
+          <Sparkles size={10} /> {data.justLandedBadge || '刚入库'}
+        </span>
+      )}
       {!data.isRoot && (
         <Handle
           type="target"

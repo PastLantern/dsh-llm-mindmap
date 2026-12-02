@@ -1714,3 +1714,145 @@ mark.quote-mark:hover {
   font-size: 11px;
   gap: 3px;
 }
+
+/* Landing Glow & Badges (Plans A, B, C) */
+@keyframes landingGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 3px var(--diff-add-soft), 0 0 18px rgba(21, 128, 61, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 5px var(--diff-add-line), 0 0 26px rgba(21, 128, 61, 0.45);
+  }
+}
+
+.mm-node.just-landed {
+  border-color: var(--diff-add) !important;
+  animation: landingGlow 1.5s ease-in-out infinite;
+}
+
+.sec-card.just-landed {
+  border-color: var(--diff-add) !important;
+  background: var(--diff-add-soft);
+  animation: landingGlow 1.5s ease-in-out infinite;
+}
+
+.landing-badge {
+  position: absolute;
+  top: -11px;
+  left: 12px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--diff-add);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  box-shadow: var(--shadow-sm);
+  z-index: 6;
+}
+
+.landing-inline-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--diff-add);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+}
+
+/* Planned & Applied Landing Banners */
+.planned-landing-bar {
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.planned-landing-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.planned-landing-path {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.planned-landing-detail {
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+.applied-landing-bar {
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--diff-add-line);
+  background: var(--diff-add-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Canvas In-Place Proposal Review Drawer */
+.canvas-review-drawer {
+  width: 400px;
+  flex: none;
+  height: 100%;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  z-index: 23;
+  box-shadow: var(--shadow-lg);
+}
+
+.canvas-review-drawer.narrow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border-left: 0;
+}
+
+.canvas-review-head {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.canvas-review-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.canvas-review-foot {
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

@@ -26,6 +26,8 @@ export interface FlowNodeData extends Record<string, unknown> {
   isRoot: boolean;
   isDimmed: boolean;
   diffState?: 'added' | 'modified' | 'promoted';
+  isJustLanded?: boolean;
+  justLandedBadge?: string;
   pendingProposals: Proposal[];
   ghostSourceProposal?: Proposal;
   onToggleCollapse: (nodeId: string) => void;
@@ -71,6 +73,8 @@ interface LayoutNode {
   isRoot: boolean;
   isDimmed: boolean;
   diffState?: 'added' | 'modified' | 'promoted';
+  isJustLanded?: boolean;
+  justLandedBadge?: string;
   pendingProposals: Proposal[];
   ghostSourceProposal?: Proposal;
   height: number;
@@ -84,6 +88,8 @@ export interface BuildGraphOptions {
   filter: MasteryFilter;
   showDiffOverlay: boolean;
   showCrossRefs: boolean;
+  freshLandingNodeId?: string | null;
+  freshLandingBadge?: string;
   dueChecker: (dueCountCheckNodeId: string) => { total: number; due: number };
   callbacks: {
     onToggleCollapse: (nodeId: string) => void;
@@ -98,7 +104,17 @@ export function buildMindMapGraph(opts: BuildGraphOptions): {
   nodes: Node<FlowNodeData>[];
   edges: Edge[];
 } {
-  const { doc, collapsed, filter, showDiffOverlay, showCrossRefs, dueChecker, callbacks } = opts;
+  const {
+    doc,
+    collapsed,
+    filter,
+    showDiffOverlay,
+    showCrossRefs,
+    freshLandingNodeId,
+    freshLandingBadge,
+    dueChecker,
+    callbacks,
+  } = opts;
   const pending = doc.proposals.filter((p) => p.status === 'pending');
 
   // Index pending proposals by target node
@@ -304,6 +320,8 @@ export function buildMindMapGraph(opts: BuildGraphOptions): {
         isRoot: ln.isRoot,
         isDimmed: ln.isDimmed,
         diffState: ln.diffState,
+        isJustLanded: Boolean(freshLandingNodeId && ln.id === freshLandingNodeId),
+        justLandedBadge: freshLandingNodeId && ln.id === freshLandingNodeId ? freshLandingBadge : undefined,
         pendingProposals: ln.pendingProposals,
         ghostSourceProposal: ln.ghostSourceProposal,
         ...callbacks,

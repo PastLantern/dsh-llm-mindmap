@@ -1,8 +1,13 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { Check, CheckCheck, Eye, FileText, Inbox, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Check, CheckCheck, CheckCircle2, Eye, FileText, Inbox, MapPin, Sparkles, X } from 'lucide-react';
 import type { MindMapDoc, Proposal } from '../types';
 import { PROPOSAL_KIND_LABELS } from '../lib/markdown';
-import { MarkdownContent } from './MarkdownContent';
+import {
+  describeAppliedLanding,
+  describePlannedLanding,
+  type AppliedLandingTarget,
+} from '../lib/proposalLanding';
+import { ProposalPreviewBody } from './ProposalPreviewBody';
 
 interface ProposalsViewProps {
   doc: MindMapDoc;
@@ -13,7 +18,7 @@ interface ProposalsViewProps {
   onAcceptAll: () => Promise<void>;
   onInjectDemoProposals: () => Promise<void>;
   onPreviewInMap: () => void;
-  onJumpToNode: (nodeId: string) => void;
+  onJumpToLanding: (target: AppliedLandingTarget, badgeText?: string) => void;
 }
 
 export const ProposalsView: React.FC<ProposalsViewProps> = ({
@@ -25,7 +30,7 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({
   onAcceptAll,
   onInjectDemoProposals,
   onPreviewInMap,
-  onJumpToNode,
+  onJumpToLanding,
 }) => {
   const [statusFilter, setStatusFilter] = useState<'pending' | 'all'>('pending');
   const [editing, setEditing] = useState(false);
@@ -58,31 +63,25 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({
     return pl.blockTitle || pl.title || pl.targetTitle || pl.variantTitle || p.id;
   };
 
-  const getTargetNodeId = (p: Proposal): string | undefined => {
-    const pl = p.payload as Record<string, string | undefined>;
-    if (pl.nodeId) return pl.nodeId;
-    if (pl.parentId) return pl.parentId;
-    if (pl.problemId) {
-      return doc.problems.find((pr) => pr.id === pl.problemId)?.nodeId;
-    }
-    return undefined;
-  };
-
   const buildEdits = (p: Proposal): Record<string, unknown> => {
     if (!editing) return {};
-    if (p.kind === 'append_note_block') {
-      return { blockTitle: editTitle.trim(), content: editBody };
-    }
-    if (p.kind === 'upsert_node') {
-      return { title: editTitle.trim(), summary: editBody };
-    }
-    if (p.kind === 'promote_block') {
-      return { targetTitle: editTitle.trim(), targetSummary: editBody };
-    }
+    if (p.kind === 'append_note_block') return { blockTitle: editTitle.trim(), content: editBody };
+    if (p.kind === 'upsert_node') return { title: editTitle.trim(), summary: editBody };
+    if (p.kind === 'promote_block') return { targetTitle: editTitle.trim(), targetSummary: editBody };
     return {};
   };
 
   const pendingCount = doc.proposals.filter((p) => p.status === 'pending').length;
+
+  const plannedLanding = useMemo(
+    () => (active && active.status === 'pending' ? describePlannedLanding(doc, active) : null),
+    [doc, active]
+  );
+
+  const appliedLanding = useMemo(
+    () => (active && active.status === 'accepted' ? describeAppliedLanding(doc, active) : null),
+    [doc, active]
+  );
 
   return (
     <div className="page-container">
@@ -206,6 +205,9 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({
                   border: '1px solid var(--line)',
                   borderRadius: 12,
                   padding: '18px 20px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 12,
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
@@ -214,24 +216,55 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({
                     <h2 style={{ margin: 0, fontSize: 18 }}>{getTitle(active)}</h2>
                   </div>
 
-                  {(() => {
-                    const tid = getTargetNodeId(active);
-                    const tn = tid ? doc.nodes.find((n) => n.id === tid) : undefined;
-                    return tn ? (
-                      <button
-                        type="button"
-                        className="btn xs"
-                        onClick={() => onJumpToNode(tn.id)}
-                      >
-                        定位节点：{tn.title}
-                      </button>
-                    ) : null;
-                  })()}
+                  {plannedLanding?.targetNodeId && (
+                    <button
+                      type="button"
+                      className="btn xs"
+                      onClick={() =>
+                        onJumpToLanding({ tab: 'map', nodeId: plannedLanding.targetNodeId })
+                      }
+                    >
+                      查看当前目标节点
+                    </button>
+                  )}
                 </div>
+
+                {/* Plan B: Planned landing preview before approval */}
+                {plannedLanding && (
+                  <div className="planned-landing-bar">
+                    <div className="planned-landing-head">
+                      <MapPin size={13} />
+                      <span>{plannedLanding.headline}</span>
+                    </div>
+                    <div className="planned-landing-path">{plannedLanding.path}</div>
+                    {plannedLanding.detail && (
+                      <div className="planned-landing-detail">{plannedLanding.detail}</div>
+                    )}
+                  </div>
+                )}
+
+                {/* Plan A: Applied landing trace for accepted proposals */}
+                {appliedLanding && (
+                  <div className="applied-landing-bar">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13 }}>
+                      <CheckCircle2 size={15} style={{ color: 'var(--diff-add)', flex: 'none' }} />
+                      <span>
+                        <strong>{appliedLanding.summary}</strong>
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn pri xs"
+                      onClick={() => onJumpToLanding(appliedLanding.target, appliedLanding.badgeText)}
+                    >
+                      <span>{appliedLanding.actionLabel}</span>
+                      <ArrowRight size={12} />
+                    </button>
+                  </div>
+                )}
 
                 <div
                   style={{
-                    marginTop: 12,
                     padding: '10px 12px',
                     borderRadius: 8,
                     background: 'var(--surface-2)',
@@ -251,7 +284,7 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({
                   )}
                 </div>
 
-                <div style={{ marginTop: 14 }}>
+                <div>
                   {editing ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       <input
@@ -276,94 +309,11 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({
                         background: 'var(--surface-2)',
                       }}
                     >
-                      {(() => {
-                        const pl = active.payload as Record<string, unknown>;
-                        const ctxId = getTargetNodeId(active);
-                        if (active.kind === 'append_variant') {
-                          return (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                              <div>
-                                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', marginBottom: 4 }}>
-                                  追问变式
-                                </div>
-                                <MarkdownContent source={String(pl.prompt ?? '')} doc={doc} contextNodeId={ctxId} />
-                              </div>
-                              {typeof pl.keyDiff === 'string' && pl.keyDiff && (
-                                <div>
-                                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-2)', marginBottom: 4 }}>
-                                    关键变化
-                                  </div>
-                                  <MarkdownContent source={pl.keyDiff} doc={doc} contextNodeId={ctxId} />
-                                </div>
-                              )}
-                              {typeof pl.answerNotes === 'string' && pl.answerNotes && (
-                                <div>
-                                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-2)', marginBottom: 4 }}>
-                                    参考解析
-                                  </div>
-                                  <MarkdownContent source={pl.answerNotes} doc={doc} contextNodeId={ctxId} />
-                                </div>
-                              )}
-                            </div>
-                          );
-                        }
-                        if (active.kind === 'attach_problem') {
-                          const cues = Array.isArray(pl.triggerCues) ? (pl.triggerCues as string[]) : [];
-                          const steps = Array.isArray(pl.solutionSteps) ? (pl.solutionSteps as string[]) : [];
-                          return (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                              {cues.length > 0 && (
-                                <div>
-                                  <strong style={{ fontSize: 12.5 }}>题眼 / 触发条件：</strong>
-                                  <ul style={{ margin: '4px 0 0', paddingLeft: 18, fontSize: 13 }}>
-                                    {cues.map((c, i) => <li key={i}>{c}</li>)}
-                                  </ul>
-                                </div>
-                              )}
-                              {typeof pl.canonicalQuestion === 'string' && (
-                                <div>
-                                  <strong style={{ fontSize: 12.5 }}>典型考问：</strong>
-                                  <MarkdownContent source={pl.canonicalQuestion} doc={doc} contextNodeId={ctxId} />
-                                </div>
-                              )}
-                              {steps.length > 0 && (
-                                <div>
-                                  <strong style={{ fontSize: 12.5 }}>破题步骤：</strong>
-                                  <ol style={{ margin: '4px 0 0', paddingLeft: 18, fontSize: 13 }}>
-                                    {steps.map((s, i) => <li key={i}>{s}</li>)}
-                                  </ol>
-                                </div>
-                              )}
-                              {typeof pl.canonicalAnswer === 'string' && (
-                                <div>
-                                  <strong style={{ fontSize: 12.5 }}>参考回答：</strong>
-                                  <MarkdownContent source={pl.canonicalAnswer} doc={doc} contextNodeId={ctxId} />
-                                </div>
-                              )}
-                            </div>
-                          );
-                        }
-                        const previewText =
-                          (pl.content as string) ||
-                          (pl.summary as string) ||
-                          (pl.targetSummary as string) ||
-                          '';
-                        return (
-                          <>
-                            {typeof pl.keyFormula === 'string' && pl.keyFormula && (
-                              <div style={{ marginBottom: 8 }}>
-                                <strong style={{ fontSize: 12.5 }}>核心公式：</strong>
-                                <MarkdownContent source={`$$${pl.keyFormula}$$`} doc={doc} contextNodeId={ctxId} />
-                              </div>
-                            )}
-                            <MarkdownContent
-                              source={previewText}
-                              doc={doc}
-                              contextNodeId={ctxId}
-                            />
-                          </>
-                        );
-                      })()}
+                      <ProposalPreviewBody
+                        doc={doc}
+                        proposal={active}
+                        contextNodeId={plannedLanding?.targetNodeId ?? appliedLanding?.target.nodeId}
+                      />
                     </div>
                   )}
                 </div>
@@ -371,7 +321,6 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({
                 {active.status === 'pending' && (
                   <div
                     style={{
-                      marginTop: 16,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',

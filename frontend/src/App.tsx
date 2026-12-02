@@ -4,14 +4,17 @@ import type {
   MainTab,
   MindMapDoc,
   PendingDraftPayload,
+  Proposal,
   ThemeMode,
   VaultRegistry,
 } from './types';
 import { api, PENDING_DRAFT_KEY } from './lib/api';
 import { dueDays } from './lib/markdown';
+import { describeAppliedLanding, type AppliedLandingTarget } from './lib/proposalLanding';
 import { TopBar } from './components/TopBar';
 import { MindMapCanvas } from './components/MindMapCanvas';
 import { NoteDrawer } from './components/NoteDrawer';
+import { CanvasProposalDrawer } from './components/CanvasProposalDrawer';
 import { ThreadPanel } from './components/ThreadPanel';
 import { ProposalsView } from './components/ProposalsView';
 import { ReviewView } from './components/ReviewView';
@@ -69,9 +72,21 @@ export const App: React.FC = () => {
   const [theme, setTheme] = useState<ThemeMode>(() => lsGet<ThemeMode>('theme', 'light'));
 
   const [selectedProposalId, setSelectedProposalId] = useState<string | null>(null);
+  const [canvasReviewProposalId, setCanvasReviewProposalId] = useState<string | null>(null);
   const [reviewProblemId, setReviewProblemId] = useState<string | null>(null);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [draftNodeId, setDraftNodeId] = useState<string | null>(null);
+  const [freshLanding, setFreshLanding] = useState<{
+    nodeId?: string;
+    blockId?: string;
+    problemId?: string;
+    badgeText: string;
+    seq: number;
+  } | null>(null);
+  const [focusCanvasTarget, setFocusCanvasTarget] = useState<{
+    nodeId: string;
+    seq: number;
+  } | null>(null);
   const [scrollTarget, setScrollTarget] = useState<{
     nodeId: string;
     blockId?: string | null;
@@ -84,13 +99,69 @@ export const App: React.FC = () => {
   const [pendingDraft, setPendingDraft] = useState<PendingDraftPayload | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
-  const notify = useCallback((message: string, error = false, undoToken?: string) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev.slice(-3), { id, message, error, undoToken }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, undoToken ? 7500 : 3800);
-  }, []);
+  const notify = useCallback(
+    (
+      message: string,
+      error = false,
+      undoToken?: string,
+      action?: ToastItem['action']
+    ) => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      setToasts((prev) => [...prev.slice(-3), { id, message, error, undoToken, action }]);
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, undoToken || action ? 7500 : 3800);
+    },
+    []
+  );
+
+  const triggerFreshLanding = useCallback(
+    (target: AppliedLandingTarget, badgeText = '刚入库') => {
+      const seq = Date.now();
+      setFreshLanding({
+        nodeId: target.nodeId,
+        blockId: target.blockId,
+        problemId: target.problemId,
+        badgeText,
+        seq,
+      });
+      if (target.nodeId) {
+        setFocusCanvasTarget({ nodeId: target.nodeId, seq });
+      }
+      setTimeout(() => {
+        setFreshLanding((prev) => (prev?.seq === seq ? null : prev));
+      }, 4500);
+    },
+    []
+  );
+
+  const jumpToLanding = useCallback(
+    (target: AppliedLandingTarget, badgeText = '刚入库') => {
+      setCanvasReviewProposalId(null);
+      triggerFreshLanding(target, badgeText);
+      if (target.tab === 'review') {
+        if (target.problemId) setReviewProblemId(target.problemId);
+        setActiveTab('review');
+        return;
+      }
+      setActiveTab('map');
+      if (target.nodeId) {
+        setSelectedId(target.nodeId);
+        if (target.blockId) {
+          setOpenedNoteId(target.nodeId);
+          setNoteOpen(true);
+          setScrollTarget({
+            nodeId: target.nodeId,
+            blockId: target.blockId,
+            seq: Date.now(),
+          });
+        } else {
+          setNoteOpen(false);
+        }
+      }
+    },
+    [triggerFreshLanding]
+  );
 
   // Apply theme
   useEffect(() => {
@@ -319,24 +390,47 @@ export const App: React.FC = () => {
   );
 
   const handleAcceptProposal = useCallback(
-    async (proposalId: string, edits: Record<string, unknown> = {}) => {
-      await runWrite(
-        () =>
-          api.write<MindMapDoc>('POST', `proposals/${encodeURIComponent(proposalId)}/accept`, {
-            edits,
-          }),
-        '已采纳提案并同步写入 Markdown'
+    async (
+      proposalId: string,
+      edits: Record<string, unknown> = {},
+      options: { fromCanvas?: boolean } = {}
+    ) => {
+      const next = await runWrite(() =>
+        api.write<MindMapDoc>('POST', `proposals/${encodeURIComponent(proposalId)}/accept`, {
+          edits,
+        })
       );
+      if (!next) return;
+      const accepted =
+        (next.result as Proposal | undefined) ??
+        next.proposals.find((p) => p.id === proposalId);
+      if (!accepted) {
+        notify('已采纳提案并同步写入 Markdown');
+        return;
+      }
+      const landing = describeAppliedLanding(next, accepted);
+      if (options.fromCanvas) {
+        setCanvasReviewProposalId(null);
+        triggerFreshLanding(landing.target, landing.badgeText);
+        if (landing.target.nodeId) setSelectedId(landing.target.nodeId);
+      }
+      notify(landing.toastMessage, false, undefined, {
+        label: landing.actionLabel,
+        onClick: () => jumpToLanding(landing.target, landing.badgeText),
+      });
     },
-    [runWrite]
+    [jumpToLanding, notify, runWrite, triggerFreshLanding]
   );
 
   const handleRejectProposal = useCallback(
-    async (proposalId: string) => {
-      await runWrite(
+    async (proposalId: string, options: { fromCanvas?: boolean } = {}) => {
+      const next = await runWrite(
         () => api.write<MindMapDoc>('POST', `proposals/${encodeURIComponent(proposalId)}/reject`, {}),
         '已驳回该提案'
       );
+      if (next && options.fromCanvas) {
+        setCanvasReviewProposalId(null);
+      }
     },
     [runWrite]
   );
@@ -506,23 +600,53 @@ export const App: React.FC = () => {
               doc={doc}
               selectedId={selectedId}
               noteOpen={noteOpen}
-              onSelectNode={handleSelectNode}
+              focusCanvasTarget={focusCanvasTarget}
+              freshLandingNodeId={freshLanding?.nodeId}
+              freshLandingBadge={freshLanding?.badgeText}
+              onSelectNode={(nid, openDrawer) => {
+                if (openDrawer) setCanvasReviewProposalId(null);
+                handleSelectNode(nid, openDrawer);
+              }}
               onAddNode={(pid, afterId) => void handleAddNode(pid, afterId)}
               onDeleteNode={(nid) => void handleDeleteNode(nid)}
               onRenameNode={(nid) => void handleRenameNode(nid)}
               onOpenAiResearch={(nid) => setAiModalTargetId(nid ?? selectedId)}
               onReviewProposal={(pid) => {
-                setSelectedProposalId(pid);
-                setActiveTab('proposals');
+                setNoteOpen(false);
+                setCanvasReviewProposalId(pid);
               }}
               onGoToProposals={() => setActiveTab('proposals')}
               onInjectDemoProposals={() => void handleInjectDemoProposals()}
             />
 
-            {noteOpen && activeNode && (
+            {canvasReviewProposalId && (() => {
+              const reviewProp = doc.proposals.find(
+                (p) => p.id === canvasReviewProposalId && p.status === 'pending'
+              );
+              if (!reviewProp) return null;
+              return (
+                <CanvasProposalDrawer
+                  doc={doc}
+                  proposal={reviewProp}
+                  isNarrow={isNarrow}
+                  onClose={() => setCanvasReviewProposalId(null)}
+                  onSelectProposal={(pid) => setCanvasReviewProposalId(pid)}
+                  onAccept={(pid, edits) => handleAcceptProposal(pid, edits, { fromCanvas: true })}
+                  onReject={(pid) => handleRejectProposal(pid, { fromCanvas: true })}
+                  onOpenFullProposals={(pid) => {
+                    setCanvasReviewProposalId(null);
+                    setSelectedProposalId(pid);
+                    setActiveTab('proposals');
+                  }}
+                />
+              );
+            })()}
+
+            {noteOpen && !canvasReviewProposalId && activeNode && (
               <NoteDrawer
                 doc={doc}
                 node={activeNode}
+                justLandedBlockId={freshLanding?.nodeId === activeNode.id ? freshLanding.blockId : null}
                 scrollTarget={scrollTarget}
                 width={noteWidth}
                 isNarrow={isNarrow}
@@ -667,12 +791,7 @@ export const App: React.FC = () => {
             onAcceptAll={handleAcceptAllProposals}
             onInjectDemoProposals={handleInjectDemoProposals}
             onPreviewInMap={() => setActiveTab('map')}
-            onJumpToNode={(nid) => {
-              setSelectedId(nid);
-              setOpenedNoteId(nid);
-              setNoteOpen(true);
-              setActiveTab('map');
-            }}
+            onJumpToLanding={jumpToLanding}
           />
         )}
 
@@ -680,6 +799,7 @@ export const App: React.FC = () => {
           <ReviewView
             doc={doc}
             initialProblemId={reviewProblemId}
+            justLandedProblemId={freshLanding?.problemId}
             onRateProblem={async (pid, rating) => {
               await runWrite(
                 () =>

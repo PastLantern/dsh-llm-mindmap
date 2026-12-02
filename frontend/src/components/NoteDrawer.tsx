@@ -44,6 +44,7 @@ import { MarkdownContent } from './MarkdownContent';
 interface NoteDrawerProps {
   doc: MindMapDoc;
   node: MindMapNode;
+  justLandedBlockId?: string | null;
   scrollTarget?: {
     nodeId: string;
     blockId?: string | null;
@@ -115,6 +116,7 @@ interface SelectionState {
 export const NoteDrawer: React.FC<NoteDrawerProps> = ({
   doc,
   node,
+  justLandedBlockId,
   scrollTarget,
   width,
   isNarrow,
@@ -699,12 +701,17 @@ export const NoteDrawer: React.FC<NoteDrawerProps> = ({
                 ) : (
                   <section
                     data-sec-key={sec.key}
-                    className={`sec-card ${sec.kind === 'overview' ? 'overview' : ''}`}
+                    className={`sec-card ${sec.kind === 'overview' ? 'overview' : ''} ${justLandedBlockId === sec.key ? 'just-landed' : ''}`}
                   >
                     <div className="sec-head">
                       <div className="sec-head-left">
                         <span className="sec-num">§{sec.num}</span>
                         <h3 className="sec-title">{sec.title}</h3>
+                        {justLandedBlockId === sec.key && (
+                          <span className="landing-inline-pill">
+                            <Sparkles size={10} /> 刚入库
+                          </span>
+                        )}
                         <span className="tag-chip">{sec.tag}</span>
                         {subHeadings.length > 0 && (
                           <span className="sec-subcount">{subHeadings.length} 子节</span>

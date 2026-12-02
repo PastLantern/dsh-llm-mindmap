@@ -421,6 +421,10 @@ export interface ToastItem {
   message: string;
   error?: boolean;
   undoToken?: string;
+  action?: {
+    label: string;
+    onClick: () => void;
+  };
 }
 
 export const ToastStack: React.FC<{
@@ -433,8 +437,20 @@ export const ToastStack: React.FC<{
     <div className="toast-stack">
       {toasts.map((t) => (
         <div key={t.id} className={`toast-item ${t.error ? 'error' : ''}`}>
-          <span>{t.message}</span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ lineHeight: 1.4 }}>{t.message}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>
+            {t.action && (
+              <button
+                type="button"
+                className="btn xs pri"
+                onClick={() => {
+                  t.action!.onClick();
+                  onDismiss(t.id);
+                }}
+              >
+                {t.action.label}
+              </button>
+            )}
             {t.undoToken && (
               <button
                 type="button"

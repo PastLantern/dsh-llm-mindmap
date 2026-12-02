@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, ChevronDown, ChevronRight, MessageSquare, RotateCcw } from 'lucide-react';
+import { BookOpen, CheckCircle2, ChevronDown, ChevronRight, MessageSquare, RotateCcw, Sparkles } from 'lucide-react';
 import type { MindMapDoc, ProblemCard } from '../types';
 import { dueDays, MASTERY_LABELS, PROBLEM_TYPE_LABELS } from '../lib/markdown';
 import { MarkdownContent } from './MarkdownContent';
@@ -7,6 +7,7 @@ import { MarkdownContent } from './MarkdownContent';
 interface ReviewViewProps {
   doc: MindMapDoc;
   initialProblemId: string | null;
+  justLandedProblemId?: string | null;
   onRateProblem: (problemId: string, rating: 'again' | 'hard' | 'good') => Promise<void>;
   onJumpToNode: (nodeId: string) => void;
   onAskProblem: (problem: ProblemCard) => void;
@@ -15,6 +16,7 @@ interface ReviewViewProps {
 export const ReviewView: React.FC<ReviewViewProps> = ({
   doc,
   initialProblemId,
+  justLandedProblemId,
   onRateProblem,
   onJumpToNode,
   onAskProblem,
@@ -141,6 +143,11 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               <span className="mm-kind-pill">
                 {PROBLEM_TYPE_LABELS[current.problemType] || current.problemType}
               </span>
+              {justLandedProblemId === current.id && (
+                <span className="landing-inline-pill">
+                  <Sparkles size={10} /> 刚入库
+                </span>
+              )}
               <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>
                 {MASTERY_LABELS[current.mastery]}
                 {current.due ? ` · 下次 ${current.due}` : ''}

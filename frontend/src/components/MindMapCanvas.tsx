@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Background,
   BackgroundVariant,
@@ -34,6 +34,9 @@ interface MindMapCanvasProps {
   doc: MindMapDoc;
   selectedId: string | null;
   noteOpen: boolean;
+  focusCanvasTarget?: { nodeId: string; seq: number } | null;
+  freshLandingNodeId?: string | null;
+  freshLandingBadge?: string;
   onSelectNode: (nodeId: string, openDrawer?: boolean) => void;
   onAddNode: (parentId: string, afterId?: string) => void;
   onDeleteNode: (nodeId: string) => void;
@@ -47,6 +50,9 @@ interface MindMapCanvasProps {
 const CanvasInner: React.FC<MindMapCanvasProps> = ({
   doc,
   selectedId,
+  focusCanvasTarget,
+  freshLandingNodeId,
+  freshLandingBadge,
   onSelectNode,
   onAddNode,
   onDeleteNode,
@@ -62,7 +68,8 @@ const CanvasInner: React.FC<MindMapCanvasProps> = ({
   const [showDiffOverlay, setShowDiffOverlay] = useState(true);
   const [showCrossRefs, setShowCrossRefs] = useState(false);
   const [showMiniMap, setShowMiniMap] = useState(false);
-  const { fitView } = useReactFlow();
+  const { fitView, setCenter, getZoom } = useReactFlow();
+  const focusedSeqRef = useRef<number>(0);
 
   const pendingProposals = useMemo(
     () => doc.proposals.filter((p) => p.status === 'pending'),
@@ -108,11 +115,54 @@ const CanvasInner: React.FC<MindMapCanvasProps> = ({
         filter,
         showDiffOverlay,
         showCrossRefs,
+        freshLandingNodeId,
+        freshLandingBadge,
         dueChecker,
         callbacks,
       }),
-    [doc, collapsed, filter, showDiffOverlay, showCrossRefs, dueChecker, callbacks]
+    [doc, collapsed, filter, showDiffOverlay, showCrossRefs, freshLandingNodeId, freshLandingBadge, dueChecker, callbacks]
   );
+
+  // Uncollapse ancestors when flying to a target node
+  useEffect(() => {
+    if (!focusCanvasTarget) return;
+    const ancestors: string[] = [];
+    let cur = doc.nodes.find((n) => n.id === focusCanvasTarget.nodeId);
+    const guard = new Set<string>();
+    while (cur && cur.parentId && !guard.has(cur.id)) {
+      guard.add(cur.id);
+      ancestors.push(cur.parentId);
+      cur = doc.nodes.find((n) => n.id === cur!.parentId);
+    }
+    if (ancestors.length) {
+      setCollapsed((prev) => {
+        let changed = false;
+        const next = new Set(prev);
+        for (const aid of ancestors) {
+          if (next.delete(aid)) changed = true;
+        }
+        return changed ? next : prev;
+      });
+    }
+  }, [focusCanvasTarget, doc.nodes]);
+
+  // Smoothly pan & zoom to focusCanvasTarget once node coordinates exist
+  useEffect(() => {
+    if (!focusCanvasTarget || mapMode !== 'canvas') return;
+    if (focusedSeqRef.current === focusCanvasTarget.seq) return;
+    const targetNode = nodes.find((n) => n.id === focusCanvasTarget.nodeId);
+    if (!targetNode) return;
+    focusedSeqRef.current = focusCanvasTarget.seq;
+    const zoom = Math.max(getZoom(), 0.92);
+    const t = setTimeout(() => {
+      void setCenter(
+        targetNode.position.x + 132,
+        targetNode.position.y + (targetNode.height ?? 100) / 2,
+        { zoom, duration: 420 }
+      );
+    }, 50);
+    return () => clearTimeout(t);
+  }, [focusCanvasTarget, nodes, mapMode, setCenter, getZoom]);
 
   const styledNodes = useMemo(
     () =>
