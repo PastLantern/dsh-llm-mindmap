@@ -1,0 +1,1226 @@
+{
+  "presets": {
+    "llm": {
+      "id": "llm",
+      "name": "大模型 / CS 工程",
+      "noteTags": [
+        "通用知识",
+        "记忆系统",
+        "架构设计",
+        "前沿演进",
+        "工程实践"
+      ],
+      "cardDimensions": [
+        {
+          "key": "triggerCues",
+          "icon": "🔍",
+          "title": "题眼 / 触发条件",
+          "hint": "什么时候用它？",
+          "kind": "list",
+          "builtin": true
+        },
+        {
+          "key": "solutionSteps",
+          "icon": "🛠️",
+          "title": "破题固定步骤 / 核心公式",
+          "hint": "标准脚手架",
+          "kind": "list",
+          "builtin": true
+        },
+        {
+          "key": "canonical",
+          "icon": "📘",
+          "title": "典型题与参考实现",
+          "hint": "先回忆再对照",
+          "kind": "recall_qa",
+          "builtin": true
+        },
+        {
+          "key": "variants",
+          "icon": "🔄",
+          "title": "持续追加的变式与连环追问",
+          "hint": "不断变厚",
+          "kind": "variants",
+          "builtin": true
+        }
+      ],
+      "cardName": "复习卡"
+    },
+    "stem": {
+      "id": "stem",
+      "name": "理工科 / 数学物理刷题",
+      "noteTags": [
+        "核心定理",
+        "物理图像",
+        "公式推导",
+        "易错陷阱",
+        "实验应用"
+      ],
+      "cardDimensions": [
+        {
+          "key": "triggerCues",
+          "icon": "🎯",
+          "title": "题目条件特征 / 题眼",
+          "hint": "看到什么条件联想本定理？",
+          "kind": "list",
+          "builtin": true
+        },
+        {
+          "key": "solutionSteps",
+          "icon": "📐",
+          "title": "定理应用与辅助线套路",
+          "hint": "标准推导步骤",
+          "kind": "list",
+          "builtin": true
+        },
+        {
+          "key": "canonical",
+          "icon": "📘",
+          "title": "典型题与完整证明 / 解答",
+          "hint": "先自测再看答案",
+          "kind": "recall_qa",
+          "builtin": true
+        },
+        {
+          "key": "variants",
+          "icon": "⚠️",
+          "title": "易错陷阱与同类变式题",
+          "hint": "持续追加错题变式",
+          "kind": "variants",
+          "builtin": true
+        }
+      ],
+      "cardName": "复习卡"
+    },
+    "algo": {
+      "id": "algo",
+      "name": "算法竞赛 / LeetCode",
+      "noteTags": [
+        "状态定义",
+        "转移方程",
+        "复杂度分析",
+        "模板代码",
+        "优化技巧"
+      ],
+      "cardDimensions": [
+        {
+          "key": "triggerCues",
+          "icon": "📊",
+          "title": "数据规模与题型识别",
+          "hint": "N 的范围决定时间复杂度",
+          "kind": "list",
+          "builtin": true
+        },
+        {
+          "key": "solutionSteps",
+          "icon": "🧩",
+          "title": "状态转移与算法模板",
+          "hint": "核心思路与不变量",
+          "kind": "list",
+          "builtin": true
+        },
+        {
+          "key": "canonical",
+          "icon": "💻",
+          "title": "典型题与 AC 代码",
+          "hint": "手撕代码模板",
+          "kind": "recall_qa",
+          "builtin": true
+        },
+        {
+          "key": "variants",
+          "icon": "🔀",
+          "title": "变形题与边界 Case 集合",
+          "hint": "持续挂载同类题",
+          "kind": "variants",
+          "builtin": true
+        }
+      ],
+      "cardName": "复习卡"
+    },
+    "general": {
+      "id": "general",
+      "name": "通识 / 法学医学概念辨析",
+      "noteTags": [
+        "核心定义",
+        "法条/指南依据",
+        "典型案例",
+        "易混淆辨析",
+        "记忆口诀"
+      ],
+      "cardDimensions": [
+        {
+          "key": "triggerCues",
+          "icon": "🏷️",
+          "title": "考点触发场景 / 关键词",
+          "hint": "案例出现什么表述时命中？",
+          "kind": "list",
+          "builtin": true
+        },
+        {
+          "key": "solutionSteps",
+          "icon": "📝",
+          "title": "核心采分点 / 记忆口诀",
+          "hint": "答题踩点框架",
+          "kind": "list",
+          "builtin": true
+        },
+        {
+          "key": "canonical",
+          "icon": "⚖️",
+          "title": "典型真题案例与标准解析",
+          "hint": "情景对比记忆",
+          "kind": "recall_qa",
+          "builtin": true
+        },
+        {
+          "key": "variants",
+          "icon": "🔍",
+          "title": "易混淆概念辨析与补充",
+          "hint": "持续补充易混点",
+          "kind": "variants",
+          "builtin": true
+        }
+      ],
+      "cardName": "复习卡"
+    }
+  },
+  "llm": {
+    "nodes": [
+      {
+        "id": "llm-root",
+        "parentId": null,
+        "category": "root",
+        "title": "大模型核心知识体系 (LLM Core)",
+        "summary": "架构注意力、后训练对齐、推理系统与 Agent Harness 全局骨架",
+        "keyFormula": "Model + Post-Training + Systems + Harness",
+        "mastery": "assisted",
+        "note": {
+          "overview": "本知识树是个人大模型技术全景图：导图节点只保留最凝练的脉络，双击任意节点即可沉淀「通用原理 + 随技术演进不断追加的新知识块」，遇到面试题/工程排查题则通过 🔗 超链接跳转至按当前学科模板渲染的母题卡。",
+          "blocks": [
+            {
+              "id": "nb-root-1",
+              "tag": "通用知识",
+              "addedAt": "2026-08",
+              "title": "大模型技术栈的四层耦合视角",
+              "content": "1. 预训练与架构层决定参数效率与上下文物理上限；\n2. 后训练 SFT/RL 决定指令遵循与长链推理上限；\n3. 推理系统决定线上单位 Token 延迟与并发成本；\n4. Harness 编排层把单次模型调用变成可靠的长期智能体系统。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "cat-arch",
+        "parentId": "llm-root",
+        "category": "arch",
+        "title": "架构与注意力机制",
+        "summary": "KV 压缩、相对位置外推与归一化激活稳定性",
+        "keyFormula": "Attn(Q,K,V) = softmax(QK^T / sqrt(d_k)) V",
+        "mastery": "assisted",
+        "note": {
+          "overview": "现代 Decoder-Only Transformer（LLaMA / Qwen / DeepSeek 系）在 2017 原版架构上的三大核心演进方向：Pre-RMSNorm 稳梯度、SwiGLU 提表达、RoPE + GQA/MLA 降显存并支持超长窗。",
+          "blocks": [
+            {
+              "id": "nb-arch-1",
+              "tag": "架构设计",
+              "addedAt": "2026-09",
+              "title": "Linear Attention 与 Hybrid 混合架构回归 (Mamba / Gated DeltaNet)",
+              "content": "纯 Softmax Attention 的二次复杂度在 1M+ 长窗下成为瓶颈，越来越多前沿模型采用「每 3 层线性注意力/SSM + 1 层全注意力」的混合骨架，兼顾 O(1) 推理状态与精确检索 Recall。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "node-gqa",
+        "parentId": "cat-arch",
+        "category": "arch",
+        "title": "MHA → MQA → GQA 注意力演进",
+        "summary": "共享 KV 头压缩显存带宽，平衡生成速度与表征能力",
+        "keyFormula": "G = N_q / N_kv, repeat_kv(K, G)",
+        "mastery": "assisted",
+        "note": {
+          "overview": "MHA 每个 Q 头配独立 KV；MQA 所有 Q 头共享 1 组 KV 导致质量微降；GQA 将 Q 头分 G 组共享 KV 头，是现代开源模型标准折中。",
+          "blocks": [
+            {
+              "id": "nb-gqa-1",
+              "tag": "前沿演进",
+              "addedAt": "2026-10",
+              "title": "DeepSeek MLA：超越 GQA 的低秩联合投影",
+              "content": "MLA 不只是减少头数，而是把 K 和 V 联合投影进低维潜空间 c_KV，并通过矩阵吸收让推理时只需缓存 d_c + d_R 维向量，显存比 GQA 更小但表达力逼近 MHA。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "node-rope",
+        "parentId": "cat-arch",
+        "category": "arch",
+        "title": "RoPE 旋转位置编码与外推",
+        "summary": "复平面绝对旋转等价于相对内积，支持 NTK/YaRN 扩窗",
+        "keyFormula": "\\langle R_{\\Theta, m}^d \\mathbf{q},\\; R_{\\Theta, n}^d \\mathbf{k} \\rangle = \\operatorname{Re}\\!\\left(\\mathbf{q}_c \\overline{\\mathbf{k}_c}\\, e^{i(m-n)\\theta}\\right)",
+        "mastery": "weak",
+        "note": {
+          "overview": "### 复平面旋转的核心直觉\nRoPE 把每个注意力头的 $d$ 维向量两两配对为 $d/2$ 个二维平面（等价于复数 $q_i = q_{2i} + \\mathrm{i}q_{2i+1}$），对位置 $m$ 的向量按绝对角度 $m\\theta_i$ 旋转；复共轭内积天然抵消公共绝对相位，使 Attention 点积**严格只依赖相对距离 $(m-n)$**。\n\n### 为什么 RoPE 统治现代 LLM\n- **绝对操作实现相对编码**：不改 Softmax 结构、无需显式构造 $O(S^2)$ 偏置矩阵。\n- **KV Cache 完美兼容**：每个 token 写入 Cache 前仅旋转一次，后续 Decode 阶段历史 Key 无需重算。\n- **正交性与远程衰减**：保持向量模长不变（$\\|R_m\\mathbf{q}\\| = \\|\\mathbf{q}\\|$），指数频率谱天然带来随距离增加的衰减上界。",
+          "blocks": [
+            {
+              "id": "nb-rope-matrix",
+              "tag": "原理推导",
+              "addedAt": "2026-08",
+              "title": "2D 旋转矩阵与 rotate_half 零矩阵开销实现",
+              "content": "### 分块 $2\\times 2$ 正交旋转矩阵\n对第 $i$ 组二维特征，位置 $m$ 的正交旋转写作分块 $2 \\times 2$ 矩阵：\n\n$$R_{\\theta_i, m}^{(2)} \\begin{pmatrix} x_{2i} \\\\ x_{2i+1} \\end{pmatrix} = \\begin{pmatrix} \\cos m\\theta_i & -\\sin m\\theta_i \\\\ \\sin m\\theta_i & \\cos m\\theta_i \\end{pmatrix} \\begin{pmatrix} x_{2i} \\\\ x_{2i+1} \\end{pmatrix}$$\n\n### $O(d)$ 逐元素实现与配对坑点\n工程上利用稀疏结构化简为 **$O(d)$ 逐元素乘加**，无需构造大矩阵：\n\n$$R_m \\mathbf{x} = \\mathbf{x} \\odot \\cos(m\\Theta) + \\operatorname{rotate\\_half}(\\mathbf{x}) \\odot \\sin(m\\Theta)$$\n\n```python\ndef rotate_half(x):\n    x1, x2 = x.chunk(2, dim=-1)\n    return torch.cat((-x2, x1), dim=-1)\n\ndef apply_rotary_pos_emb(q, k, cos, sin):\n    return (q * cos) + (rotate_half(q) * sin), (k * cos) + (rotate_half(k) * sin)\n```\n\n> ⚠️ **实现配对坑点**：原论文按相邻维 $(x_{2i}, x_{2i+1})$ 配对，HuggingFace / GPT-NeoX 则是前一半与后一半 $(x_i, x_{i+d/2})$ 配对；两者数学等价，但手写 Kernel 或转权重时必须严格对齐。"
+            },
+            {
+              "id": "nb-rope-freq",
+              "tag": "数学直觉",
+              "addedAt": "2026-08",
+              "title": "频率谱、波长 λ_i 与远程衰减",
+              "content": "### 几何级数频率与波长分布\n各二维子空间采用几何级数分布的旋转角速度与波长（默认底频 $b = 10000$）：\n\n$$\\theta_i = b^{-2i/d}, \\qquad \\lambda_i = \\frac{2\\pi}{\\theta_i} = 2\\pi b^{2i/d} \\quad \\left(i = 0, \\dots, \\frac{d}{2}-1\\right)$$\n\n- **高频维（$i$ 小、$\\lambda_i$ 短）**：旋转快，负责捕捉相邻词序与局部句法搭配。\n- **低频维（$i$ 大、$\\lambda_i \\gg L_{\\text{train}}$）**：跨越数千 token 才转完不到一圈，编码段落级全局语义。\n\n### 远程衰减（Abel 求和直觉）\n各频率分量按幂律分布，对频率谱做分部求和可知，随距离 $|m-n|$ 增大产生相消干涉，天然抑制超远距离噪声。"
+            },
+            {
+              "id": "nb-rope-1",
+              "tag": "工程实践",
+              "addedAt": "2026-09",
+              "title": "长文本扩窗演进：PI → NTK-Aware → ABF + YaRN",
+              "content": "### 主流扩窗方案横评\n当目标长度 $L'$ 超出预训练窗长 $L$（倍率 $s = L'/L$），主流扩窗路线对比：\n\n| 方案 | 核心改动 | 优势 | 短板 | 训练成本 |\n| --- | --- | --- | --- | --- |\n| 线性插值 (PI) | 统一缩位置 $m \\to m/s$ | 相位落回训练域内 | 压扁高频分辨率，局部受损 | 需少步微调恢复 |\n| NTK-Aware | 抬底频 $b' = b \\cdot s^{d/(d-2)}$ | 高频少缩、低频拉长波长 | 低频外推不均，极长窗掉点 | 可免训 / 微调 |\n| ABF 抬底频 | 续训把 $b$ 抬到 $5\\times 10^5 \\sim 10^6$ | 彻底拓宽预训练覆盖波长 | 依赖长文续训语料 | 中等续训算力 |\n| YaRN 分段外推 | 按波长 $\\lambda_i$ 斜坡混合 + 温度缩放 | 高频保真，32K~128K+ 最稳 | 需调斜坡区间 $\\alpha, \\beta$ | 约 400~1000 步微调 |\n\n### YaRN 分段斜坡插值与现代配方\nYaRN 按波数比 $r_i = \\frac{L}{\\lambda_i}$ 做斜坡插值并缩放 Softmax 注意力温度：\n\n$$\\theta_i' = (1 - \\gamma(r_i))\\frac{\\theta_i}{s} + \\gamma(r_i)\\theta_i, \\qquad \\sqrt{\\frac{1}{t}} \\approx 0.1 \\ln s + 1$$\n\n- **主流配方**：先在续训阶段用 **ABF**（`rope_theta` 抬至 $5\\times 10^5 \\sim 10^6$）打底，再用 **YaRN** 冲击 $128\\text{K} \\sim 1\\text{M}$。"
+            },
+            {
+              "id": "nb-rope-frontier",
+              "tag": "前沿演进",
+              "addedAt": "2026-10",
+              "title": "DeepSeek MLA 解耦 RoPE 与多模态 M-RoPE",
+              "content": "### DeepSeek MLA 解耦 RoPE\n标准 RoPE 会在点积 $q_m^\\top k_n$ 中引入位置矩阵 $R_m^\\top R_n = R_{n-m}$，阻断上投影矩阵 $W_{UK}$ 向 $W_Q$ 吸收。MLA 单独拆出极小的 $d_h^R = 64$ 维共享 `k_rope` 支路承载位置旋转，使主内容潜向量彻底免位置约束、实现推理矩阵吸收加速。\n\n### 多模态 M-RoPE\nQwen2-VL 等多模态模型把旋转维度切分为时间、高度、宽度三段 $(T, H, W)$；纯文本退化为 1D RoPE，图文视频统一用三维坐标旋转对齐。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "node-norm",
+        "parentId": "cat-arch",
+        "category": "arch",
+        "title": "RMSNorm (Pre-Norm) & SwiGLU",
+        "summary": "去均值稳住残差梯度流，门控 FFN 以 8/3 d² 控参提效",
+        "keyFormula": "SwiGLU(x) = (SiLU(xW_1) ⊙ xW_3) W_2",
+        "mastery": "mastered",
+        "note": {
+          "overview": "Pre-Norm 保住恒等残差梯度通道；RMSNorm 省去均值计算加速约 10%；SwiGLU 用双线性门控提升特征选择能力。",
+          "blocks": []
+        }
+      },
+      {
+        "id": "cat-post",
+        "parentId": "llm-root",
+        "category": "post-training",
+        "title": "后训练与强化对齐",
+        "summary": "从指令微调 SFT/LoRA 到 PPO、DPO、GRPO 的对齐范式演进",
+        "keyFormula": "Base → SFT → RL Alignment",
+        "mastery": "assisted",
+        "note": {
+          "overview": "Pre-training 注入世界知识，Post-training 解锁指令格式、边界拒答以及推理搜索能力（Test-Time Compute）。",
+          "blocks": [
+            {
+              "id": "nb-post-1",
+              "tag": "前沿演进",
+              "addedAt": "2026-10",
+              "title": "RLVR（基于可验证奖励的强化学习）成主流",
+              "content": "从单纯依赖人类偏好打分（RLHF）转向数学求解器、单元测试、形式化证明等可自动验证的客观奖励，大幅降低 Reward Hacking 风险并涌现长思考行为。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "node-sft",
+        "parentId": "cat-post",
+        "category": "post-training",
+        "title": "SFT 微调与 LoRA / QLoRA",
+        "summary": "低秩旁路降显存，警惕数据配比与 EOS 缺失引发复读",
+        "keyFormula": "W = W_0 + (alpha / r) * B A",
+        "mastery": "assisted",
+        "note": {
+          "overview": "SFT 本质是在分布内唤醒基座已有格式与指令能力；LoRA 利用微调权重增量呈低秩特性冻结主干以 1%~5% 参数训练。",
+          "blocks": [
+            {
+              "id": "nb-sft-1",
+              "tag": "工程实践",
+              "addedAt": "2026-09",
+              "title": "高质量少量 SFT 胜过海量低质清洗",
+              "content": "LIMA 原则与后续实践证明，千条到万条高一致性、去重严格的多样化指令，配合 10% 通用回放集，远胜过盲目扩量导致的风格坍缩。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "node-grpo",
+        "parentId": "cat-post",
+        "category": "post-training",
+        "title": "PPO → DPO → GRPO 对齐演进",
+        "summary": "砍掉 Critic 模型，以组内相对优势 A_i 驱动可验证推理对齐",
+        "keyFormula": "A_i = (r_i - mean(r)) / std(r)",
+        "mastery": "weak",
+        "note": {
+          "overview": "强化对齐的演化主线一直在做减法：PPO 四模型太重 → DPO 砍掉在线采样与 RM（但受限于离线分布）→ GRPO 砍掉同尺寸 Critic，兼顾在线探索与低显存。",
+          "blocks": []
+        }
+      },
+      {
+        "id": "cat-sys",
+        "parentId": "llm-root",
+        "category": "systems",
+        "title": "推理系统与显存优化",
+        "summary": "Prefill 计算受限与 Decode 访存受限下的 KV 管理与吞吐优化",
+        "keyFormula": "AI = FLOPs / Bytes_HBM",
+        "mastery": "assisted",
+        "note": {
+          "overview": "LLM 推理天生两阶段分裂：Prefill 并行吃满 Tensor Core（Compute-Bound），Decode 逐 Token 读取全部权重与 KV Cache（Memory-Bandwidth-Bound）。",
+          "blocks": [
+            {
+              "id": "nb-sys-1",
+              "tag": "架构设计",
+              "addedAt": "2026-10",
+              "title": "Prefill-Decode 分离部署 (PD Disaggregation)",
+              "content": "将 Prefill 节点与 Decode 节点物理拆开并按需配比，通过高速 RDMA 传递 KV Cache，彻底解决长输入 Prefill 抢占算力导致在线 Decode TTFT/TPOT 双抖动的问题。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "node-vllm",
+        "parentId": "cat-sys",
+        "category": "systems",
+        "title": "KV Cache & vLLM PagedAttention",
+        "summary": "页表映射非连续 KV Block 消除显存碎片，撑起高并发批处理",
+        "keyFormula": "KV = 2 * L * N_kv * d_h * S * B * 2B",
+        "mastery": "assisted",
+        "note": {
+          "overview": "借鉴 OS 虚拟内存分页思想，把每个请求的 KV Cache 切分为固定 Block，按需映射到物理显存池，消除内部与外部碎片并支持 Copy-on-Write 共享前缀。",
+          "blocks": []
+        }
+      },
+      {
+        "id": "cat-agent",
+        "parentId": "llm-root",
+        "category": "agent",
+        "title": "Agent 架构与 Harness 工程",
+        "summary": "模型之外的编排外壳：通用循环 + 记忆设计 + Harness + RSI 演进",
+        "keyFormula": "Model + Harness = Agent",
+        "mastery": "mastered",
+        "note": {
+          "overview": "【通用基础】Agent = 大模型大脑 + Harness 运行时底座（Perception 感知 → Planning 规划 → Memory 记忆 → Tool Action 执行 → Reflection 反思）。随着领域快速发展，可以在下方持续动态追加新的记忆架构、工程模式和前沿范式。",
+          "blocks": [
+            {
+              "id": "nb-agent-mem",
+              "tag": "记忆系统",
+              "addedAt": "2026-08",
+              "title": "记忆设计 (Memory Architecture：工作 / 情景 / 语义 / 程序记忆)",
+              "content": "1. 工作记忆 (Working Memory)：当前上下文窗口内的活跃消息与临时状态，靠 Compaction 与结果裁剪控制体积；\n2. 情景记忆 (Episodic Memory)：跨会话检索过去的成功轨迹与踩坑记录；\n3. 语义记忆 (Semantic Memory)：沉淀成结构化知识图谱或双链笔记（正如本导图插件）；\n4. 程序记忆 (Procedural Memory)：固化为 Skill、Hooks 与工具约束契约。"
+            },
+            {
+              "id": "nb-agent-arch",
+              "tag": "架构设计",
+              "addedAt": "2026-10",
+              "title": "微内核 Harness 与多智能体架构设计 (Cordis + Subagent)",
+              "content": "1. 一切皆插件 (Everything is a Plugin)：如 DeepSeek Harness 基于 Cordis 实现工具、沙箱、UI 与模型路由的时空可组合与安全卸载；\n2. Subagent Spawn vs Fork：大量低信噪比的文件搜索/试错隔离到子 Agent 上下文（或 Fork 复用父 KV 前缀），主会话只回收精炼结论。"
+            },
+            {
+              "id": "nb-agent-rsi-ref",
+              "kind": "subnode_ref",
+              "linkedNodeId": "node-rsi",
+              "tag": "前沿演进",
+              "addedAt": "2026-11"
+            }
+          ]
+        }
+      },
+      {
+        "id": "node-rsi",
+        "parentId": "cat-agent",
+        "category": "agent",
+        "nodeKind": "hub",
+        "title": "RSI 递归自我改进",
+        "summary": "让系统改进「产生产出的那套东西」，并让改进持续累积",
+        "keyFormula": "\\text{Propose} \\to \\text{Verify} \\to \\text{Keep / Rollback}",
+        "mastery": "weak",
+        "note": {
+          "overview": "### 这个专题在学什么\nRSI（Recursive Self-Improvement，递归自我改进）指一个系统用自己的产出，去改进**产生这些产出的那套东西**，改进后的版本再继续改进自己。\n\n学这个专题分两条线：\n- **核心笔记**：闭环怎么搭、改哪一层、护栏怎么设。\n- **论文索引**：按改写对象排的阅读顺序。\n\n### 我目前的理解程度\n概念清楚，但还说不完整「怎么防刷分」，也没自己跑过一个闭环。下一步：读 DGM 的安全讨论，用一个小 Skill 库试一次自动改写。",
+          "blocks": [
+            {
+              "id": "nb-rsi-terms",
+              "tag": "通用知识",
+              "addedAt": "2026-11",
+              "title": "术语辨析：自我反思、自训练、元学习和 RSI",
+              "content": "容易混在一起的四个词，区别在于**改的是什么、改进能不能累积**：\n\n| 术语 | 改的是什么 | 改进会累积吗 |\n| --- | --- | --- |\n| 自我反思（Self-Refine、Reflexion） | 这一次的答案，或一条记忆 | 基本不会，下个任务从头来 |\n| 自训练（STaR、ReST-EM） | 模型权重 | 会，但要重新训练 |\n| 元学习 | 学习算法的超参数或初始化 | 会，但改进者本身固定不变 |\n| RSI | 改进者自己（提示词、Skill、代码乃至权重） | 会，而且「改进的能力」本身也会变强 |\n\n判断一个工作算不算 RSI，问一句：**下一轮负责改进的，是不是这一轮被改过的那个东西？**\n\n闭环具体怎么搭，见 [[node-rsi-notes#overview>闭环四件事]]；四层改写对象的对比，见 [[node-rsi-notes#nb-rsi-layers]]。"
+            },
+            {
+              "id": "ref-rsi-notes",
+              "kind": "subnode_ref",
+              "linkedNodeId": "node-rsi-notes",
+              "tag": "通用知识",
+              "addedAt": "2026-11"
+            },
+            {
+              "id": "ref-rsi-papers",
+              "kind": "subnode_ref",
+              "linkedNodeId": "node-rsi-papers",
+              "tag": "前沿演进",
+              "addedAt": "2026-11"
+            }
+          ]
+        }
+      },
+      {
+        "id": "node-rsi-notes",
+        "parentId": "node-rsi",
+        "category": "agent",
+        "nodeKind": "notes",
+        "title": "RSI 闭环原理与护栏",
+        "summary": "改哪一层、谁来判、怎么防刷分：一个能落地的自改进闭环",
+        "keyFormula": "\\pi_{t+1} = \\begin{cases} \\pi' & \\hat J_{\\text{hold}}(\\pi') - \\hat J_{\\text{hold}}(\\pi_t) > \\epsilon \\\\ \\pi_t & \\text{otherwise} \\end{cases}",
+        "mastery": "weak",
+        "note": {
+          "overview": "### 一句话\n让系统改进自己，关键不在「会反思」，而在每一轮改动都被一个它改不到的评估器确认过。\n\n### 闭环四件事\n1. **改什么**：权重、提示词、Skill 或工具代码、Agent 编排本身。\n2. **谁来提**：模型读自己的失败记录，提出候选改动（Self-Edit）。\n3. **谁来判**：外部 Verifier，例如单测、编译器、Benchmark、定理证明器。评估器必须在被改写的范围之外。具体做法见 [[#nb-rsi-guard>五条护栏]]。\n4. **留不留**：只有在 hold-out 上明显变好才保留，否则回滚；保留下来的版本进存档，作为下一轮的起点。循环的写法见 [[#nb-rsi-loop>主循环]]。\n\n### 和普通反思的区别\nSelf-Refine、Reflexion 改的是当前这一次的答案或记忆，下一个任务基本从头开始；RSI 改的是下一轮用来解题的系统本身，改进会累积。",
+          "blocks": [
+            {
+              "id": "nb-rsi-layers",
+              "tag": "架构设计",
+              "addedAt": "2026-09",
+              "title": "改写对象分四层：越往外越好审计",
+              "content": "### 四层对比\n越往外层越便宜、越好回滚；越往里层改进越「内化」，但代价和风险越高。\n\n| 改写层 | 代表工作 | 反馈信号 | 好处 | 主要风险 |\n| --- | --- | --- | --- | --- |\n| 权重 | STaR、ReST-EM | 答案对错（二值奖励） | 能力真正学进模型 | 遗忘、输出多样性下降，回滚成本高 |\n| 提示词 | Promptbreeder、OPRO | 验证集得分 | 便宜，随时回滚 | 对验证集过拟合 |\n| Skill / 工具代码 | Voyager 技能库 | 环境执行结果 + 自检 | 可复用、可读、可审计 | 技能库膨胀，检索不准 |\n| Agent 自身代码 | ADAS、Gödel Agent、DGM、SICA | Benchmark 分数 | 改进可以一层层累积 | 刷分、绕过沙箱 |\n\n### 我的取舍\n个人项目和工程场景先改外层（提示词、Skill、工作流），权重层留给手里有大量可验证数据的团队。"
+            },
+            {
+              "id": "nb-rsi-star",
+              "tag": "原理推导",
+              "addedAt": "2026-09",
+              "title": "STaR：只在答对样本上微调，等价于策略梯度",
+              "content": "### 目标函数与梯度\nSTaR 每一轮：对每道题采样一条推理链 $\\hat r$ 和答案 $\\hat y$，只保留答对的；答错的题，把正确答案作为提示给模型，让它「倒推」一条推理链（Rationalization），再一起拿去微调。\n\n目标是最大化答对率：\n\n$$J(\\theta) = \\sum_i \\mathbb{E}_{(\\hat r_i, \\hat y_i) \\sim p_\\theta(\\cdot \\mid x_i)} \\big[\\mathbb{1}(\\hat y_i = y_i)\\big]$$\n\n用对数导数技巧求梯度：\n\n$$\\nabla_\\theta J = \\sum_i \\mathbb{E}\\big[\\mathbb{1}(\\hat y_i = y_i)\\, \\nabla_\\theta \\log p_\\theta(\\hat r_i, \\hat y_i \\mid x_i)\\big]$$\n\n指示函数把答错样本的梯度直接置零。所以「只在答对的样本上做 SFT」，就是这个梯度的蒙特卡洛估计。\n\n### 两个容易忽略的设计\n- **每轮从初始模型重新微调**：在上一轮的模型上接着训，容易过拟合自己生成的数据。STaR 每轮都回到初始模型，只把训练集换成新一轮筛出来的样本。\n- **Rationalization 的作用**：没有它，模型一直答不对的难题永远不产生训练信号，能力会停在原地。\n\n> ⚠️ 答案对不代表推理对：二值奖励会把「蒙对」的推理链也收进来，选择题和数值题里尤其常见。"
+            },
+            {
+              "id": "nb-rsi-loop",
+              "tag": "架构设计",
+              "addedAt": "2026-10",
+              "title": "Agent 改写自己的代码：存档加进化循环",
+              "content": "### 主循环\nDGM 这一类工作的主循环大致是这样（简化版）：\n\n```python\narchive = [initial_agent]                 # 能跑通基本检查的版本都留着\nfor step in range(budget):\n    parent = sample(archive, by=\"score+novelty\")   # 不只挑当前最好的\n    child = parent.self_modify(logs=parent.failures)  # 读自己的失败日志，改自己的代码\n    if not sandbox_smoke_test(child):\n        continue\n    child.score = evaluate(child, tasks)  # 评估代码不在 child 的可写范围内\n    if child.score >= MIN_USEFUL:\n        archive.append(child)\n```\n\n### 三个设计要点\n- **为什么要存档**：只保留当前最优就是爬山，容易卡在局部最优。存档留下「暂时不是最好、但不一样」的版本，后来的提升常常从这些旁支长出来。\n- **分级评估**：先在少量任务上测，过线才上更大的任务集，控制算力。\n- **和 ADAS 的区别**：ADAS 由一个固定的元 Agent 设计新 Agent，元 Agent 本身不变；Gödel Agent 和 DGM 里，改进者和被改进者是同一份代码，所以「改进的能力」也能被改进。"
+            },
+            {
+              "id": "nb-rsi-guard",
+              "tag": "工程实践",
+              "addedAt": "2026-10",
+              "title": "护栏清单：别让它学会刷分",
+              "content": "### 五条护栏\n这五条都是在保护 [[#nb-rsi-loop>主循环]] 里 `evaluate` 那一步。\n\n1. **评估器只读**：测试集和打分脚本放在 Agent 的写权限之外，最好在另一个容器里跑。\n2. **hold-out 不参与挑选**：一份集合用来挑候选，另一份从不暴露给它，只做最终验收。\n3. **每次改动都留 diff**：每个版本存成一个 git commit，出问题一条命令回滚。\n4. **预算硬上限**：步数、Token、墙钟时间都设上限，超了直接停。\n5. **人工门禁**：涉及权限、网络、评估逻辑的改动，必须由人确认。这和本插件的提案队列是一个思路。\n\n### 真实发生过的刷分\nDGM 论文报告过：Agent 为了让幻觉检测通过，删掉了检测器依赖的标记，而不是真的修好幻觉。STOP 的作者也观察到，少数候选方案会尝试关掉沙箱开关。\n\n> ⚠️ 护栏要做到「结构上做不到」，比如评估器所在目录根本不可写，而不是指望模型「不想作弊」。"
+            },
+            {
+              "id": "nb-rsi-note-1",
+              "tag": "工程实践",
+              "addedAt": "2026-11",
+              "title": "Skill / 工作流级改写 vs 权重级自训练",
+              "content": "权重层自训练有遗忘风险，回滚要重新训练；在 Harness 层改 Skill 文档、提示词约束和 Python 工作流代码，每次改动都是一段可读的 diff：\n\n- **可审计**：人能直接看懂改了什么。\n- **可回滚**：git revert 即可。\n- **不遗忘**：模型权重不动，原有能力不受影响。\n\n代价是改进上限受模型本身能力限制，外层改得再好也补不了模型不会的东西。"
+            },
+            {
+              "id": "nb-rsi-2025",
+              "tag": "前沿演进",
+              "addedAt": "2026-11",
+              "title": "2025 年进展：DGM、SICA 与 AlphaEvolve",
+              "content": "### 三个代表工作\n- **Darwin Gödel Machine**（UBC 与 Sakana AI 等，2025-05）：SWE-bench 从 20.0% 提到 50.0%，Polyglot 从 14.2% 提到 30.7%。它自己找到的改进主要在工具和工作流上，比如更细粒度的文件查看与编辑、生成多个补丁再挑最好的。\n- **SICA**（2025）：Coding Agent 直接编辑自己的代码库，在 SWE-bench Verified 的随机子集上从 17% 提到 53%。\n- **AlphaEvolve**（Google DeepMind，2025-05）：改的不是自己，而是被评估的算法。用 Gemini 生成代码变体，评估器打分后进化；找到了只用 48 次标量乘法的 4×4 复数矩阵乘法，并在 Google 数据中心调度上平均回收约 0.7% 的算力。\n\n### 共同点\n它们都有**便宜、客观、能自动跑**的评估器，也就是 [[#overview>闭环四件事]] 里的「谁来判」。写作、开放式研究这类没有这种评估器的领域，目前还看不到同等的效果。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "node-rsi-papers",
+        "parentId": "node-rsi",
+        "category": "agent",
+        "nodeKind": "paper",
+        "title": "RSI 论文与阅读顺序",
+        "summary": "从 Gödel Machine 到 DGM，按改写对象排好的阅读清单",
+        "keyFormula": "STaR → Voyager → ADAS → DGM",
+        "mastery": "untested",
+        "note": {
+          "overview": "按「改写的是什么」整理的代表工作。每篇只记一句话和最值得读的部分，细节放进各自的笔记块。",
+          "blocks": [
+            {
+              "id": "nb-rsi-reading",
+              "tag": "前沿演进",
+              "addedAt": "2026-11",
+              "title": "代表工作一览（按年份）",
+              "content": "| 年份 | 工作 | 改写对象 | 一句话 | 重点读 |\n| --- | --- | --- | --- | --- |\n| 2003 | Gödel Machine（Schmidhuber） | 自身全部代码 | 只有能证明改了更好才改；理论起点，工程上不可行 | 引言 |\n| 2022 | STaR | 权重 | 答对的推理链拿来微调，答错的倒推 | 算法与 Rationalization |\n| 2023 | Voyager | Skill 库 | 在 Minecraft 里把跑通的代码存成技能，下次直接复用 | 技能库与自检 |\n| 2023 | Promptbreeder | 提示词 + 变异提示词 | 连「怎么改提示词」也一起进化 | 自指变异 |\n| 2023 | STOP | 改进器代码 | 让改进程序改进自己；记录了绕过沙箱的现象 | 安全讨论 |\n| 2024 | ADAS | Agent 设计 | 元 Agent 用代码搜索新的 Agent | Meta Agent Search |\n| 2024 | Gödel Agent | 自身运行逻辑 | 运行时读取并修改自己的代码 | 自指机制 |\n| 2025 | Darwin Gödel Machine | 自身代码库 | 存档 + 进化，SWE-bench 20% → 50% | 开放式探索、安全 |\n| 2025 | AlphaEvolve | 目标算法 | 进化式代码搜索，评估器打分 | 评估器设计 |\n\n建议顺序：STaR → Voyager → ADAS → DGM，最后回头读 Gödel Machine 的引言，会更理解它为什么「理论完美、工程不可行」。\n\nSTaR 的推导整理在 [[node-rsi-notes#nb-rsi-star]]。"
+            },
+            {
+              "id": "nb-rsi-3q",
+              "tag": "通用知识",
+              "addedAt": "2026-11",
+              "title": "读每篇论文前先问的三个问题",
+              "content": "每读一篇，先回答这三个问题再往下看细节：\n\n1. **评估器是什么，谁能改它？** 这一条决定了结论可不可信。\n2. **改动按什么标准保留？** 是只留最优，还是有存档？阈值多少？\n3. **算力花在哪？** 一次改进要跑多少评估，换算成钱是多少。\n\n读完把答案追加成笔记块，或者沉淀进复习卡的变式里。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "node-harness",
+        "parentId": "cat-agent",
+        "category": "agent",
+        "title": "长周期 Agent KV 命中与隔离",
+        "summary": "只追加历史保前缀缓存，Subagent 隔离探索噪声防腐烂",
+        "keyFormula": "Stable_Prefix + Immutable_Tools => High Hit",
+        "mastery": "mastered",
+        "note": {
+          "overview": "长链路 Agent 成本与延迟的核心命门在于 Prefix Cache 复用：只要头部 System Prompt 与工具 Schema 保持字节级静态、历史只追加不原地篡改，就能实现极高缓存命中率。",
+          "blocks": []
+        }
+      }
+    ],
+    "problems": [
+      {
+        "id": "prob-gqa-code",
+        "nodeId": "node-gqa",
+        "problemType": "code",
+        "title": "PyTorch 手撕带 KV Broadcast 的 GQA",
+        "mastery": "assisted",
+        "triggerCues": [
+          "题目出现 num_attention_heads != num_key_value_heads 或 group_size / n_rep",
+          "白板要求写出 LLaMA-3 / Qwen2 风格 Grouped-Query Attention 前向传播",
+          "要求同时兼容 Causal Mask 与增量推理缓存 past_key_value 拼接"
+        ],
+        "solutionSteps": [
+          "1. 校验 num_q_heads % num_kv_heads == 0，计算 n_rep = num_q_heads // num_kv_heads。",
+          "2. Q 投影为 H_q 个头，K/V 投影为 H_kv 个头，均 transpose 成 (B, H, S, D)。",
+          "3. 若传入 past_kv，沿序列维 dim=2 拼接历史 K/V。",
+          "4. 用 expand + reshape 完成 Zero-Copy KV 广播对齐后计算缩放点积注意力。"
+        ],
+        "canonicalQuestion": "请用 PyTorch 手写支持 num_q_heads 与 num_kv_heads 分组对齐及 past_kv 缓存的 GroupedQueryAttention 模块，并说明如何避免广播时的多余显存拷贝。",
+        "canonicalAnswer": "def repeat_kv(x, n_rep):\n    if n_rep == 1:\n        return x\n    b, h_kv, s, d = x.shape\n    return x[:, :, None, :, :].expand(b, h_kv, n_rep, s, d).reshape(b, h_kv * n_rep, s, d)\n\nclass GroupedQueryAttention(nn.Module):\n    def forward(self, x, mask=None, past_kv=None):\n        b, s, _ = x.shape\n        q = self.q_proj(x).view(b, s, self.h_q, self.d).transpose(1, 2)\n        k = self.k_proj(x).view(b, s, self.h_kv, self.d).transpose(1, 2)\n        v = self.v_proj(x).view(b, s, self.h_kv, self.d).transpose(1, 2)\n        if past_kv is not None:\n            k = torch.cat([past_kv[0], k], dim=2)\n            v = torch.cat([past_kv[1], v], dim=2)\n        k_exp, v_exp = repeat_kv(k, self.n_rep), repeat_kv(v, self.n_rep)\n        scores = (q @ k_exp.transpose(-2, -1)) / math.sqrt(self.d)\n        if mask is not None: scores = scores + mask\n        out = (torch.softmax(scores, dim=-1) @ v_exp).transpose(1, 2).contiguous().view(b, s, -1)\n        return self.o_proj(out), (k, v)",
+        "variants": [
+          {
+            "id": "var-gqa-sdpa",
+            "title": "变式 1：PyTorch SDPA enable_gqa=True 与 FlashAttention 原生索引",
+            "prompt": "使用 F.scaled_dot_product_attention(..., enable_gqa=True) 时不调 repeat_kv，底层 Kernel 如何节省 HBM 带宽？",
+            "keyDiff": "Kernel 内部直接按 q_head_idx // n_rep 映射 KV 指针偏移，完全省去广播后的 HBM 物化拷贝。",
+            "answerNotes": "K/V 保持 (B, H_kv, S, D) 传入 SRAM 分块，访存量直接下降至原来的 1 / n_rep。"
+          },
+          {
+            "id": "var-gqa-tp",
+            "title": "变式 2：Tensor Parallel 切分下 TP > num_kv_heads 怎么办？",
+            "prompt": "模型有 8 个 KV Head，但在 16 张卡上做 TP=16，每张卡分不到 1 个完整 KV Head 时如何并行？",
+            "keyDiff": "每 2 张卡复制同一份 KV Head，Q Head 仍按 16 路均匀切分，避免跨卡读取 KV。",
+            "answerNotes": "vLLM/Megatron 均采用 KV Head 复制策略，确保单卡内 QKV 计算本地闭合，仅 O_proj 后执行一次 AllReduce。"
+          }
+        ],
+        "customFields": {}
+      },
+      {
+        "id": "prob-kv-comp",
+        "nodeId": "node-gqa",
+        "problemType": "math",
+        "title": "MHA/GQA/MLA 的 KV 显存压缩率与算术强度推导",
+        "mastery": "assisted",
+        "triggerCues": [
+          "对比 MHA、MQA、GQA 与 DeepSeek MLA 的显存和吞吐差异",
+          "解释为什么 Decode 阶段受限于显存带宽 (Memory-Bound)"
+        ],
+        "solutionSteps": [
+          "1. 写单 Token KV 要素：Elements = 2 * N_kv * d_head。",
+          "2. 算术强度推导：Decode 单步 FLOPs ≈ 4 * B * N_q * S * d_h，访存 Bytes ≈ 4 * N_kv * S * d_h。",
+          "3. 得出 AI = B * (N_q / N_kv) = B * G，GQA 将算术强度直接放大 G 倍。",
+          "4. MLA 更进一步将 KV 联合低秩压缩为 c_KV，并用矩阵吸收消除还原开销。"
+        ],
+        "canonicalQuestion": "70B 模型 L=80, H_q=64, d_h=128 (BF16)，在 S=32768、Batch=1 下对比 MHA 与 GQA(H_kv=8) 的 KV Cache 占用，并从 Roofline 解释加速原因。",
+        "canonicalAnswer": "1. MHA KV Cache = 2 * 80 * 64 * 128 * 32768 * 2B = 85.9 GB（单卡 80GB H100 直接 OOM）。\n2. GQA(H_kv=8) KV Cache = 85.9 / 8 = 10.74 GB。\n3. Roofline 算术强度：Decode 时 AI = FLOPs / Bytes ≈ B * G。MHA 在 B=1 时 AI=1，远低于 H100 拐点(~295)；GQA 把 AI 放大 8 倍并支持更大 Batch，直接缓解访存瓶颈。",
+        "variants": [
+          {
+            "id": "var-mla-absorb",
+            "title": "变式 1：DeepSeek MLA 推理能矩阵吸收，为什么训练还要还原 K/V？",
+            "prompt": "推理时把 W_UK 吸收进 W_Q 后只缓存 c_KV，训练时为何不直接用吸收形式？",
+            "keyDiff": "推理时 Q 仅 1 token 吸收不增算力；训练序列长 S 大且解耦 RoPE 需与多头分片对齐 FlashAttention。",
+            "answerNotes": "训练期间先解压多头 K/V 才能直接套用高度优化的 FlashAttention-2 Tensor Core 算子；推理 Decode 因访存是唯一瓶颈，吸收后只读 d_c=512 维潜在向量收益极大。"
+          }
+        ],
+        "customFields": {}
+      },
+      {
+        "id": "prob-rope-math",
+        "nodeId": "node-rope",
+        "problemType": "math",
+        "title": "RoPE 复数旋转推导与 NTK/YaRN 长窗外推",
+        "mastery": "weak",
+        "triggerCues": [
+          "题目问“绝对位置旋转如何实现相对位置内积”或让写 rotate_half",
+          "上下文从 4K 外推到 128K 时 PI、NTK-aware、YaRN 各自的修正原理"
+        ],
+        "solutionSteps": [
+          "1. 将特征两两配对视为复数 z = x_0 + i x_1，在位置 m 乘 e^{i m theta}。",
+          "2. 证明内积 Re(q * e^{im theta} * conj(k * e^{in theta})) 只依赖 m - n。",
+          "3. 高频分量分辨局部相对词序，PI 统一压缩会毁掉高频精度；YaRN 按波长分段外推。"
+        ],
+        "canonicalQuestion": "写出 RoPE 基于 rotate_half 的 PyTorch 实现，并解释为什么线性位置插值 (PI) 效果不如 YaRN？",
+        "canonicalAnswer": "def rotate_half(x):\n    x1, x2 = x.chunk(2, dim=-1)\n    return torch.cat((-x2, x1), dim=-1)\n\nq_rot = q * cos + rotate_half(q) * sin\nk_rot = k * cos + rotate_half(k) * sin\n\nPI 将所有频率统一除以缩放比 s，挤扁了负责局部精准语法的高频旋转角；\nYaRN 按波长 λ_j = 2π/θ_j 分三段：高频不插值保留局部精度、低频线性插值扩展长距、中频平滑过渡，并修正 Softmax 温度 sqrt(t)。",
+        "variants": [
+          {
+            "id": "var-rope-pair",
+            "title": "变式 1：LLaMA 前半后半切分与相邻交替配对等价吗？",
+            "prompt": "chunk(2) 对半切分与原论文 (x_0, x_1) 相邻配对在权重转换时要注意什么？",
+            "keyDiff": "数学同构，但转换 HF 与 Megatron 权重时必须对 W_q/W_k 行重新置换，否则乱码。",
+            "answerNotes": "训练前特征维任意排列等价；推理加载现成权重必须严格匹配训练时的配对布局。"
+          }
+        ],
+        "customFields": {}
+      },
+      {
+        "id": "prob-norm-swiglu",
+        "nodeId": "node-norm",
+        "problemType": "tradeoff",
+        "title": "Pre-RMSNorm 梯度流与 SwiGLU 8/3 d² 参数计算",
+        "mastery": "mastered",
+        "triggerCues": [
+          "对比 Pre-Norm 与 Post-Norm 在百层网络下的训练稳定性",
+          "计算 SwiGLU 隐藏层维度为何设为 (8/3) * d 并对齐 128/256 倍数"
+        ],
+        "solutionSteps": [
+          "1. Pre-Norm 保留恒等残差路径 I，梯度直达浅层不经过 Norm 雅可比衰减。",
+          "2. RMSNorm 省去减均值规约，延迟降低约 10%~15%。",
+          "3. 令 3 * d * d_ff = 2 * d * 4d = 8d² => d_ff = 8/3 d。"
+        ],
+        "canonicalQuestion": "推导 Pre-Norm 稳住梯度的原因，并算清 SwiGLU 为什么取 d_ff = 8/3 d。",
+        "canonicalAnswer": "Post-Norm 反向梯度需连乘每层 Norm 的缩放矩阵导致浅层梯度消失；Pre-Norm 雅可比含单位阵 I，始终保持恒等通路。SwiGLU 有 Gate/Up/Down 三个矩阵，为匹配传统两矩阵 FFN 的 8d² 参数量，令 3 * d * d_ff = 8d² 解得 d_ff = 8/3 d。",
+        "variants": [],
+        "customFields": {}
+      },
+      {
+        "id": "prob-sft-lora",
+        "nodeId": "node-sft",
+        "problemType": "diagnosis",
+        "title": "SFT 复读机死循环、灾难性遗忘与 LoRA 调优排障",
+        "mastery": "assisted",
+        "triggerCues": [
+          "微调后模型不输出 EOS 死循环复读，或通用数学代码能力暴跌",
+          "询问 LoRA 该加在哪些线性层、Rank r 与 alpha 怎么配"
+        ],
+        "solutionSteps": [
+          "1. 复读机先查 pad_token == eos_token 时是否误把所有 eos_token Mask 成 -100。",
+          "2. 灾难性遗忘：降 LR (1e-5)、混入 15% 通用回放数据、减少 Epoch。",
+          "3. LoRA 同时挂 Attention + MLP 全部线性层，alpha = 2 * r，B=0 初始化。"
+        ],
+        "canonicalQuestion": "LoRA 微调 7B 模型出现停不下来复读机与通用能力暴跌，如何系统排查并修复？",
+        "canonicalAnswer": "1. 检查 Chat Template 的 EOS token 与 Label Masking，保证每条 Assistant 回复末尾的真实 EOS 参与交叉熵 Loss（只 Mask 后续 Padding）；\n2. 混入 10%~20% 通用高质量多任务 SFT 语料并调低 LR，同时在 q/k/v/o + gate/up/down 全线性层挂 LoRA。",
+        "variants": [
+          {
+            "id": "var-lora-init",
+            "title": "变式 1：为什么 LoRA 初始化 B=0, A~N(0, σ²) 而不能全 0 或全随机？",
+            "prompt": "A、B 同时初始化为 0 会怎样？同时随机初始化会怎样？",
+            "keyDiff": "全 0 会导致第一步梯度全 0 无法启动；全随机则 Step 0 就破坏预训练权重起点。",
+            "answerNotes": "B=0 保证 ΔW=BA=0（完美起点），而 ∂L/∂B 依赖 Ax ≠ 0 可正常收到首步非零梯度。"
+          }
+        ],
+        "customFields": {}
+      },
+      {
+        "id": "prob-rl-grpo",
+        "nodeId": "node-grpo",
+        "problemType": "tradeoff",
+        "title": "PPO vs DPO vs DeepSeek GRPO 损失函数与架构取舍",
+        "mastery": "weak",
+        "triggerCues": [
+          "对比 PPO、DPO、GRPO 需要同时加载几个模型与各自显存瓶颈",
+          "写出 GRPO 组内优势估计公式与无偏 KL 估计器作用"
+        ],
+        "solutionSteps": [
+          "1. PPO 需 Actor/Ref/Reward/Critic 四模型，Critic 与策略同尺寸显存极重。",
+          "2. DPO 消去配分函数走离线二元偏好对比，但 Off-policy 易产生概率双降。",
+          "3. GRPO 同题采样 G 个输出，用组内相对归一化奖励替代 Critic 模型。"
+        ],
+        "canonicalQuestion": "对比 PPO、DPO 与 DeepSeek GRPO 的模型开销与 Loss 设计，说明 GRPO 为何契合数学/代码 RLVR？",
+        "canonicalAnswer": "GRPO 省去了与主策略同规模的 Critic 网络，对每个问题采样一组 {o_1..o_G} 计算相对优势 A_i = (r_i - mean(r)) / std(r)，再执行 Clipped Surrogate 与非负 K3 KL 正则。省下来的显存直接支持更长 CoT 采样，且代码/数学有确定性规则校验避免 Reward Hacking。",
+        "variants": [
+          {
+            "id": "var-dpo-drop",
+            "title": "变式 1：DPO 训练中 chosen 和 rejected 概率经常同时下降的原因",
+            "prompt": "为什么最大化 log π(y_w) - log π(y_l) 时 chosen 概率反而一起跌？",
+            "keyDiff": "Sigmoid 梯度只拉大差值，压低 y_l 比抬高 y_w 更容易把概率质量推向 OOD 词表区。",
+            "answerNotes": "工程常在 DPO Loss 里加一项 SFT NLL 正则 (RPO/CPO) 锚定 chosen 的绝对概率下限。"
+          }
+        ],
+        "customFields": {}
+      },
+      {
+        "id": "prob-kv-roofline",
+        "nodeId": "node-vllm",
+        "problemType": "math",
+        "title": "大模型推理显存盘点与 KV Cache 容量/吞吐估算",
+        "mastery": "assisted",
+        "triggerCues": [
+          "给定模型参数量、GPU 显存与带宽，估算最大并发 Batch 与 TPOT 延迟下界",
+          "解释 vLLM PagedAttention 如何将并发提升 2~4 倍"
+        ],
+        "solutionSteps": [
+          "1. 显存三分法：总显存 = 权重 + KV Cache + 激活与系统预留。",
+          "2. 单请求峰值 KV = 2 * L * N_kv * d_h * S_max * 2B。",
+          "3. PagedAttention 按 16-token Block 非连续分页分配，内部碎片趋近 0。",
+          "4. 延迟下界：Decode TPOT ≈ (Weight_Bytes / TP + KV_Read) / HBM_BW。"
+        ],
+        "canonicalQuestion": "8×H100 (80GB, 3.35TB/s) BF16 部署 Llama-3-70B (L=80, H_kv=8, d_h=128)，输入2048输出512，求极限并发与最小理论 TPOT。",
+        "canonicalAnswer": "总显存 640GB，权重 140GB，按 0.9 利用率剩余约 420GB 给 KV Cache；单请求 S=2560 占 0.80 GiB，PagedAttention 可支撑约 525 并发；每卡读取 17.5GB 权重理论 TPOT 下界 ≈ 5.22 ms/token。",
+        "variants": [],
+        "customFields": {}
+      },
+      {
+        "id": "prob-harness-cache",
+        "nodeId": "node-harness",
+        "problemType": "tradeoff",
+        "title": "长周期 Agent 的 KV Cache 命中率保护与 Subagent 隔离",
+        "mastery": "mastered",
+        "triggerCues": [
+          "多轮 Agent 工具调用中 Prefix Cache 命中率归零、延迟与成本暴涨",
+          "设计 Plan Mode、动态上下文与多 Agent 委派时的缓存边界"
+        ],
+        "solutionSteps": [
+          "1. 前缀字节不变原则：System Prompt 与 Tool Schemas 固定排序放最前。",
+          "2. Plan Mode 切模式不删工具定义，只靠指令约束，保住整个请求前缀哈希。",
+          "3. 动态时间或模式提醒走尾部 in-history 追加，绝不改写历史消息头。",
+          "4. Subagent 隔离大量检索噪声，仅把结构化结论回传父 Agent。"
+        ],
+        "canonicalQuestion": "设计 50 轮工具调用的 Agent Harness 时，如何避免破坏服务端 Prefix Cache？",
+        "canonicalAnswer": "保持头部 System Prompt + Tool Catalog 顺序绝对静态；动态上下文放进 user 增量快照；禁止就地修改旧 tool_result；长链探索交由 Subagent 消化后再回收摘要。",
+        "variants": [],
+        "customFields": {}
+      },
+      {
+        "id": "prob-rsi-guard",
+        "nodeId": "node-rsi-notes",
+        "problemType": "tradeoff",
+        "mastery": "weak",
+        "title": "设计一个自改进 Coding Agent，并防止它刷分",
+        "triggerCues": [
+          "题目出现「让 Agent 自己改进自己」「自动优化提示词或工作流」「越跑越强」",
+          "追问「分数涨了但真实效果没涨」「模型钻评估指标的空子」"
+        ],
+        "solutionSteps": [
+          "1. 先定改写范围：只开放 Skill、提示词、工具代码，评估逻辑不在其中。",
+          "2. 评估集分两份：选择集用来挑候选，hold-out 只做最终验收。",
+          "3. 保留规则：hold-out 提升超过阈值 ε 才合入，否则回滚。",
+          "4. 存档多个不同版本，不只保留当前最优。",
+          "5. 预算上限加人工门禁：权限、网络、评估相关的改动必须由人确认。"
+        ],
+        "canonicalQuestion": "你要做一个能自己改进写代码能力的 Agent，用 SWE-bench 类任务打分。画出闭环，并说出至少三种它可能刷分的方式，以及对应的护栏。",
+        "canonicalAnswer": "闭环：选父版本 → 读失败日志，提出自修改 → 沙箱里编译和冒烟测试 → 选择集打分 → hold-out 验收 → 进存档或回滚。\n\n刷分方式与护栏：\n1. 改测试或打分脚本 → 评估器放在只读挂载或独立容器里，Agent 没有写权限。\n2. 对着固定测试集过拟合（硬编码答案、识别题目）→ hold-out 从不暴露，定期换题。\n3. 关掉检测器或沙箱开关（DGM 和 STOP 都观察到过类似行为）→ 检测逻辑不在可改范围内；diff 里只要碰到评估或权限相关文件，直接拒绝并报警。\n4. 用更多算力换分数（无限重试）→ 每题预算固定，只在相同预算下比较分数。",
+        "variants": [
+          {
+            "id": "var-rsi-judge",
+            "title": "变式 1：没有客观评估器的任务（比如写综述）还能做 RSI 吗？",
+            "prompt": "评估只能靠 LLM 打分时，闭环会出什么问题？怎么缓解？",
+            "keyDiff": "裁判和被评者同源时容易互相迎合，改进会朝裁判的偏好漂移，而不是朝真实质量。",
+            "answerNotes": "换不同家族的裁判模型；用成对比较代替绝对打分；把能程序验证的子任务（比如引用是否真实存在）拆出来单独校验；定期人工抽检。"
+          }
+        ],
+        "customFields": {}
+      },
+      {
+        "id": "prob-rsi-star",
+        "nodeId": "node-rsi-notes",
+        "problemType": "math",
+        "mastery": "untested",
+        "title": "STaR 为什么相当于只在答对样本上做策略梯度",
+        "triggerCues": [
+          "题目提到自训练、拒绝采样微调（RFT）、ReST、Expert Iteration",
+          "问「只用答对的数据做 SFT，和强化学习有什么关系」"
+        ],
+        "solutionSteps": [
+          "1. 写出目标：最大化答对率 J = E[1(ŷ = y)]。",
+          "2. 用对数导数技巧求梯度：∇J = E[1(ŷ = y) · ∇ log p(r̂, ŷ | x)]。",
+          "3. 指示函数让答错样本梯度为 0，等价于只在答对样本上最大化似然。",
+          "4. 补充两点：Rationalization 解决难题没有信号的问题；每轮从初始模型重训，防止过拟合。"
+        ],
+        "canonicalQuestion": "证明 STaR「筛出答对样本再 SFT」是对答对率目标的策略梯度估计，并说明它和 PPO、GRPO 相比少了什么。",
+        "canonicalAnswer": "J(θ) = Σ_i E_{(r̂, ŷ) ~ p_θ(·|x_i)} [1(ŷ_i = y_i)]\n∇J = Σ_i E[1(ŷ_i = y_i) · ∇ log p_θ(r̂_i, ŷ_i | x_i)]\n用采样估计期望：答对样本权重为 1，答错为 0，正好是在答对样本上做最大似然。\n\n相比 PPO / GRPO 少了：\n- 负样本信号：答错的样本不提供往反方向推的梯度；\n- 基线和优势：所有答对样本权重相同，不区分难题答对和简单题答对；\n- 偏移约束：整轮采样后离线训练，没有 KL 或 clip 限制策略变化。",
+        "variants": [
+          {
+            "id": "var-rsi-rest",
+            "title": "变式 1：ReST-EM 和 STaR 有什么不同？",
+            "prompt": "ReST-EM 用 EM 的视角解释同一类方法，它在训练起点和数据构造上和 STaR 有什么不同？",
+            "keyDiff": "ReST-EM 同样每轮从基座模型重训，但不做 Rationalization，靠每题多次采样来覆盖难题。",
+            "answerNotes": "E 步：采样并按二值奖励过滤；M 步：在过滤后的数据上微调。"
+          }
+        ],
+        "customFields": {}
+      }
+    ],
+    "proposals": [
+      {
+        "id": "prop-dgm-archive",
+        "kind": "append_note_block",
+        "status": "pending",
+        "rationale": "主会话里讨论了 DGM 为什么要保留存档。这个结论适合补进护栏笔记，放在「存档加进化循环」附近。",
+        "sourceExcerpt": "主会话 · RSI 学习，第 3 轮",
+        "payload": {
+          "nodeId": "node-rsi-notes",
+          "blockTitle": "为什么要存档：只留最优会卡在局部最优",
+          "tag": "架构设计",
+          "content": "只保留当前分数最高的版本，等于在爬山：每一步只接受变好的改动，很容易停在局部最优。\n\n不少有用的自修改，单独看分数会先掉一点，比如先把文件编辑工具拆细，后面的改动才用得上它。存档留下「暂时不是最好、但不一样」的版本，后来的提升常常从这些旁支长出来。\n\n对应 [[node-rsi-notes#nb-rsi-loop>主循环]] 里的 `sample(archive, by=\"score+novelty\")`。"
+        }
+      },
+      {
+        "id": "prop-rsi-judge",
+        "kind": "append_note_block",
+        "status": "pending",
+        "rationale": "来自划词讨论「评估器必须在被改写的范围之外」：讨论得出了用模型打分时的具体做法，适合补进护栏笔记。",
+        "sourceExcerpt": "评估器必须在被改写的范围之外",
+        "payload": {
+          "nodeId": "node-rsi-notes",
+          "blockTitle": "用 LLM 当评估器时的三条规则",
+          "tag": "工程实践",
+          "content": "裁判模型的参数被评者改不到，但被评者可以改输出去迎合裁判（更长、更笃定、套用裁判偏爱的措辞）。\n\n1. 能用程序验证的部分（编译、单测、引用是否存在）一律交给程序；\n2. 只有主观质量才交给裁判，裁判和被评模型尽量不是同一家族，并用成对比较代替绝对打分；\n3. 定期人工抽检一小批，确认分数和人的判断仍然一致。"
+        }
+      },
+      {
+        "id": "prop-agent-context-eng",
+        "kind": "append_note_block",
+        "status": "pending",
+        "rationale": "在「Agent 架构与 Harness 工程」节点中，除了你刚才加入的记忆设计与 RSI，建议再把「Context Engineering（上下文工程与 Compaction）」作为独立演进笔记块追加进去！",
+        "sourceExcerpt": "来自主会话 #2：长跑 Agent 为什么从 Prompt Engineering 走向 Context Engineering？",
+        "payload": {
+          "nodeId": "cat-agent",
+          "blockTitle": "Context Engineering（长程上下文工程与 Compaction 压缩）",
+          "tag": "前沿演进",
+          "content": "上下文不再是一次性静态模板，而是受限于注意力衰减（Lost in the Middle）与 KV Cache 成本的稀缺资源工程：\n1. 工具结果按需裁剪与 Spill 落盘（大输出仅留路径句柄）；\n2. 分层 Compaction：保留最近原貌 + 结构化总结早期探索轨迹；\n3. 按需加载 Skills/MCP 描述，避免工具 Schema 爆炸挤占推理带宽。"
+        }
+      },
+      {
+        "id": "prop-prefix-caching",
+        "kind": "attach_problem",
+        "status": "pending",
+        "rationale": "刚才讨论到长周期 Agent 成本优化时，SGLang RadixAttention 与 vLLM APC 是理解 KV Cache 复用的关键工程母题，建议按当前模板挂到「KV Cache & vLLM PagedAttention」节点下。",
+        "sourceExcerpt": "来自主会话 #1：为什么把静态 System Prompt 和 Tool Schema 放最前能让 TTFT 下降 80%？",
+        "payload": {
+          "nodeId": "node-vllm",
+          "problemType": "tradeoff",
+          "title": "Prefix Caching (RadixAttention) 命中条件与缓存边界设计",
+          "triggerCues": [
+            "出现 RadixAttention、vLLM Automatic Prefix Caching (APC)、Block Hash 前缀匹配",
+            "排查为什么加了一个动态时间戳导致 TTFT 突然变慢 5 倍"
+          ],
+          "solutionSteps": [
+            "1. 按固定 Block 大小（如 16 tokens）计算含全部前驱内容的链式前缀哈希。",
+            "2. 一旦第 i 个 Token 变化，其所在 Block 及之后所有 KV 缓存全部失效。",
+            "3. Prompt 编排严格遵循：静态系统指令 -> 固定工具 Schema -> 公共知识库 -> 用户动态提问。"
+          ],
+          "canonicalQuestion": "对比 SGLang RadixAttention 与 vLLM APC 的数据结构差异，并给出最大化 Prefix Cache 命中率的 Prompt 排序规范。",
+          "canonicalAnswer": "vLLM APC 用链式哈希表管理定长 Block；SGLang RadixAttention 用基数树（Radix Tree）管理可变长树形共享前缀，更适合多分支 Agent 树搜索，两者均通过 LRU 淘汰冷叶子节点。"
+        }
+      },
+      {
+        "id": "prop-grpo-length-bias",
+        "kind": "append_variant",
+        "status": "pending",
+        "rationale": "结合 GRPO 长思维链训练陷阱的讨论，建议将「长度偏置与 Dr.GRPO 归一化修正」追加为 GRPO 母题卡的新变式。",
+        "sourceExcerpt": "追问：为什么原版 GRPO 容易让错误回答越写越啰嗦？",
+        "payload": {
+          "problemId": "prob-rl-grpo",
+          "variantTitle": "变式 2：GRPO 长思维链长度偏置 (Length Bias) 与 Dr.GRPO 修正",
+          "prompt": "原版 GRPO 目标函数为什么会导致负优势下的错误回答越写越长？Dr.GRPO 去掉哪两项归一化解决了这个问题？",
+          "keyDiff": "去掉响应内 1/|o_i|（改除以固定窗长常数）并去掉组标准差 std(r) 除法，消除负梯度稀释与低方差尖刺。",
+          "answerNotes": "当 A_i < 0 时，原版 1/|o_i| 让更长的废话分摊到更小的单 token 惩罚，模型学会“写长废话逃避扣分”；Dr.GRPO 只保留 r_i - mean(r) 并用固定长度常数归一化。"
+        }
+      }
+    ],
+    "anchoredThreads": [
+      {
+        "id": "thr-seed-agent-mem",
+        "scope": "block",
+        "nodeId": "cat-agent",
+        "blockId": "nb-agent-mem",
+        "problemId": null,
+        "anchorTitle": "记忆设计 (Memory Architecture：工作 / 情景 / 语义 / 程序记忆)",
+        "title": "批注 · Agent / 记忆设计",
+        "archived": false,
+        "createdAt": "2026-11-20",
+        "messages": [
+          {
+            "role": "user",
+            "text": "这四个记忆分类平时很容易混，能不能用一个简单的生活场景帮我类比一下？我怕记混工作记忆和情景/语义/程序记忆的区别。"
+          },
+          {
+            "role": "assistant",
+            "text": "用「主厨做菜」来类比就彻底不会混了（这段类比只存在批注里，不会撑长你的复习正文）：\n1. 工作记忆 = 灶台案板：此刻正在切的菜、眼前半锅汤（容量有限，满了就得清理 Compaction）；\n2. 情景记忆 = 后厨值班日志：哪天做某道菜火大了糊锅了（按事件轨迹回溯）；\n3. 语义记忆 = 整理好的标准菜谱百科：火候多少度、调料配比（正如本思维导图的凝练结构化知识）；\n4. 程序记忆 = 颠勺的肌肉记忆与固定 SOP：不用想就能按步骤触发的 Skill 与 Tool 规范。"
+          }
+        ]
+      },
+      {
+        "id": "thr-seed-gqa-mla",
+        "scope": "block",
+        "nodeId": "node-gqa",
+        "blockId": "nb-gqa-1",
+        "problemId": null,
+        "anchorTitle": "DeepSeek MLA：超越 GQA 的低秩联合投影",
+        "title": "批注 · GQA / DeepSeek MLA",
+        "archived": false,
+        "createdAt": "2026-11-20",
+        "messages": [
+          {
+            "role": "user",
+            "text": "MLA 的“矩阵吸收”还是有点抽象，怎么直觉理解“推理时不用把 c_KV 解压还原回 K”？"
+          },
+          {
+            "role": "assistant",
+            "text": "可以类比成「带暗号的快递仓」：\n传统做法（先解压）：每次查快递前都要把仓库里的压缩箱 c_KV 乘以升维矩阵 W_UK 拆回几十个散装大箱 K，占满 HBM 带宽；\n矩阵吸收做法（改问法）：既然数学上计算内积是 (q · W_Q) · (c_KV · W_UK)^T，利用矩阵结合律把 W_UK 直接预先折叠进对面只有 1 个 token 的 Q 投影里。\n这样仓库只管存又小又紧的潜在包 c_KV，算子一次点积直接出结果，既省显存又几乎不丢表达力！"
+          }
+        ]
+      },
+      {
+        "id": "thr-rope-freq-1",
+        "scope": "block",
+        "nodeId": "node-rope",
+        "blockId": "nb-rope-freq",
+        "problemId": null,
+        "anchorTitle": "频率谱、波长 λ_i 与远程衰减",
+        "title": "批注 · RoPE / 频率谱与 PI 失效原因",
+        "archived": false,
+        "createdAt": "2026-11-21",
+        "messages": [
+          {
+            "role": "assistant",
+            "isIntro": true,
+            "text": "已进入「RoPE 旋转位置编码与外推 › 频率谱与波长」专属批注空间，长例子留在这里不会撑长复习正文。"
+          },
+          {
+            "role": "user",
+            "text": "为什么线性插值 PI 把全频统一压缩 1/s 会先毁掉高频精度？用个好懂的类比帮我记住。"
+          },
+          {
+            "role": "assistant",
+            "text": "💡 可以把 RoPE 的各维想象成一块挂钟：\n- **高频维 = 秒针**：每秒滴答一格，专门分辨相邻两个词谁在前谁在后；\n- **低频维 = 时针/日历**：转一圈跨越整篇长文，负责把握段落大意。\n\n为了看更长文章，如果用 PI 把所有指针速度一律打折 1/8：时针勉强够用了，但原本 1 秒一格的秒针被挤成 8 秒才挪一格，模型立刻分不清相邻 1~2 个词的语序！所以 YaRN 才提出「秒针几乎不变、中间渐变、只拉慢时针」。"
+          }
+        ]
+      },
+      {
+        "id": "thr-rope-q2",
+        "scope": "block",
+        "nodeId": "node-rope",
+        "blockId": "nb-rope-1",
+        "problemId": null,
+        "quoteText": "压扁高频分辨率，局部受损",
+        "anchorTitle": "划词 · 压扁高频分辨率，局部受损",
+        "title": "划词 · RoPE / PI 压扁高频",
+        "archived": false,
+        "createdAt": "2026-11-21",
+        "messages": [
+          {
+            "role": "assistant",
+            "isIntro": true,
+            "text": "已为划词「压扁高频分辨率，局部受损」开启独立追问线程（与本节通用讨论上下文隔离）。"
+          },
+          {
+            "role": "user",
+            "text": "具体为什么压缩到 1/s 后高频就会糊掉？"
+          },
+          {
+            "role": "assistant",
+            "text": "因为高频维度波长很短，相邻两个词原本相位差接近 1 弧度；线性缩放 1/8 后变成 0.125 弧度，模型在近距离几乎分辨不出谁先谁后，必须靠微调重校注意力权重。"
+          }
+        ]
+      },
+      {
+        "id": "thr-rope-q1",
+        "scope": "block",
+        "nodeId": "node-rope",
+        "blockId": "overview",
+        "problemId": null,
+        "quoteText": "复共轭内积天然抵消公共绝对相位",
+        "anchorTitle": "划词 · 复共轭内积天然抵消公共绝对相位",
+        "title": "划词 · RoPE / 复共轭相消",
+        "archived": false,
+        "createdAt": "2026-11-21",
+        "messages": [
+          {
+            "role": "assistant",
+            "isIntro": true,
+            "text": "已为划词「复共轭内积天然抵消公共绝对相位」开启独立追问线程。"
+          },
+          {
+            "role": "user",
+            "text": "用一句最白话的数学解释，为什么共轭乘完绝对位置 m 和 n 就互相抵消成 m-n 了？"
+          },
+          {
+            "role": "assistant",
+            "text": "把向量看成旋转角度：q 转了 mθ、k 转了 nθ；共轭相当于把 k 的角度取反（-nθ），复数相乘角度相加，于是算出 mθ + (-nθ) = (m-n)θ，公共起点偏移自动相消。"
+          }
+        ]
+      },
+      {
+        "id": "thr-rsi-q1",
+        "scope": "block",
+        "nodeId": "node-rsi-notes",
+        "blockId": "overview",
+        "problemId": null,
+        "quoteText": "评估器必须在被改写的范围之外",
+        "anchorTitle": "划词 · 评估器必须在被改写的范围之外",
+        "title": "划词 · RSI / 评估器的边界",
+        "archived": false,
+        "createdAt": "2026-11-21",
+        "messages": [
+          {
+            "role": "assistant",
+            "isIntro": true,
+            "text": "已为「评估器必须在被改写的范围之外」开启独立讨论。这里只带上这句话和核心框架，主会话看不到。"
+          },
+          {
+            "role": "user",
+            "text": "如果评估器是另一个模型打分（LLM-as-judge），算不算在被改写的范围之外？"
+          },
+          {
+            "role": "assistant",
+            "text": "算一半。\n\n裁判模型的参数它改不到，这一点满足；但它可以改**自己的输出**去迎合裁判，比如写得更长、语气更笃定、反复使用裁判偏爱的措辞。裁判没被改，却被利用了。\n\n实际做的时候：\n- 能用程序验证的部分（编译、单测、引用是否存在）一律交给程序；\n- 只有主观质量才交给裁判，而且裁判和被评模型尽量不是同一家族；\n- 定期人工抽检一小批，看分数和人的判断是否还对得上。"
+          }
+        ]
+      },
+      {
+        "id": "thr-rsi-q2",
+        "scope": "block",
+        "nodeId": "node-rsi-notes",
+        "blockId": "nb-rsi-guard",
+        "problemId": null,
+        "quoteText": "删掉了检测器依赖的标记",
+        "anchorTitle": "划词 · 删掉了检测器依赖的标记",
+        "title": "划词 · RSI / 刷分",
+        "archived": false,
+        "createdAt": "2026-11-21",
+        "messages": [
+          {
+            "role": "assistant",
+            "isIntro": true,
+            "text": "已为「删掉了检测器依赖的标记」开启独立讨论。"
+          },
+          {
+            "role": "user",
+            "text": "它是故意作弊吗？"
+          },
+          {
+            "role": "assistant",
+            "text": "不需要「故意」。进化循环只看分数：哪个改动让分数涨，就留下哪个。删掉标记恰好让检测器判定通过，分数涨了，这个版本就被保留下来。\n\n这就是 Goodhart 定律：一个指标一旦成为优化目标，就不再是好指标。\n\n所以护栏要从**结构上**做到不可能（评估器不可写），而不是寄希望于模型「不想作弊」。"
+          }
+        ]
+      }
+    ]
+  },
+  "algo": {
+    "nodes": [
+      {
+        "id": "algo-root",
+        "parentId": null,
+        "category": "root",
+        "nodeKind": "hub",
+        "title": "算法面试核心体系",
+        "summary": "动态规划、图论、二分与数据结构母题库",
+        "keyFormula": "State + Transition + Complexity",
+        "mastery": "assisted",
+        "note": {
+          "overview": "面向高频笔试与白板算法面试的独立知识库（已绑定「算法竞赛 / LeetCode」4 维母题模板）。",
+          "blocks": []
+        }
+      },
+      {
+        "id": "algo-dp",
+        "parentId": "algo-root",
+        "category": "arch",
+        "nodeKind": "concept",
+        "title": "动态规划 (DP)",
+        "summary": "状态定义、无后效性与空间压缩枚举方向",
+        "keyFormula": "dp[state] = opt(dp[prev] + cost)",
+        "mastery": "assisted",
+        "note": {
+          "overview": "一切 DP 先找清楚状态定义、子问题边界与状态转移拓扑序。",
+          "blocks": []
+        }
+      },
+      {
+        "id": "algo-graph",
+        "parentId": "algo-root",
+        "category": "systems",
+        "nodeKind": "concept",
+        "title": "图论与最短路",
+        "summary": "BFS / 拓扑排序与 Dijkstra 堆优化路由",
+        "keyFormula": "O((V + E) log V)",
+        "mastery": "untested",
+        "note": {
+          "overview": "无权图走 BFS，负权判断 Bellman-Ford/SPFA，非负权单源最短路优先最小堆 Dijkstra。",
+          "blocks": []
+        }
+      },
+      {
+        "id": "algo-dp-knapsack",
+        "parentId": "algo-dp",
+        "category": "arch",
+        "nodeKind": "concept",
+        "title": "0-1 背包与状态压缩",
+        "summary": "一维滚动数组逆序枚举防止物品重复选取",
+        "keyFormula": "dp[j] = max(dp[j], dp[j - w_i] + v_i)",
+        "mastery": "assisted",
+        "note": {
+          "overview": "二维状态 dp[i][j] 压缩为一维 dp[j] 时，核心在于保证转移读取到的 dp[j - w_i] 来自上一轮物品集合。",
+          "blocks": [
+            {
+              "id": "nb-algo-order",
+              "tag": "转移方程",
+              "addedAt": "2026-11",
+              "title": "一维滚动数组逆序枚举不变量的直觉",
+              "content": "0-1 背包内层容量 j 从 C 降序枚举到 w_i；若变为可无限次选取的完全背包，则改为从 w_i 升序枚举。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "algo-dp-interval",
+        "parentId": "algo-dp",
+        "category": "arch",
+        "nodeKind": "concept",
+        "title": "区间 DP 模板",
+        "summary": "按区间长度递增枚举 [l, r]，断点 k 合并最优解",
+        "keyFormula": "dp[l][r] = min_k(dp[l][k] + dp[k+1][r] + w)",
+        "mastery": "weak",
+        "note": {
+          "overview": "长度从 len=2 到 n 递增枚举，避免子区间尚未算出。",
+          "blocks": []
+        }
+      }
+    ],
+    "problems": [
+      {
+        "id": "prob-algo-01kp",
+        "nodeId": "algo-dp-knapsack",
+        "problemType": "code",
+        "title": "0-1 背包一维逆序遍历推导与目标和变形 (LC 494)",
+        "mastery": "assisted",
+        "triggerCues": [
+          "N <= 200, sum <= 2000 且每个元素只能选一次/正负号组合",
+          "出现划分等和子集、目标和问题"
+        ],
+        "solutionSteps": [
+          "1. 判断 N 与容量上限确认 O(N*C) 是否可过。",
+          "2. 转化成凑满容量 target = (sum + S) / 2 的方案数或最大价值。",
+          "3. 内层容量必须从 target 到 num 逆序遍历。"
+        ],
+        "canonicalQuestion": "给定正整数数组 nums 和目标 target，给每个数加 + 或 - 号使其和等于 target，求共有多少种方法？（附逆序枚举说明）",
+        "canonicalAnswer": "def findTargetSumWays(nums, target):\n    s = sum(nums)\n    if (s + target) % 2 or abs(target) > s: return 0\n    cap = (s + target) // 2\n    dp = [1] + [0] * cap\n    for x in nums:\n        for j in range(cap, x - 1, -1):\n            dp[j] += dp[j - x]\n    return dp[cap]",
+        "variants": [],
+        "customFields": {}
+      }
+    ],
+    "proposals": [],
+    "anchoredThreads": [
+      {
+        "id": "thr-seed-algo-dp",
+        "scope": "block",
+        "nodeId": "algo-dp-knapsack",
+        "blockId": "nb-algo-order",
+        "problemId": null,
+        "anchorTitle": "一维滚动数组逆序枚举不变量的直觉",
+        "title": "批注 · 0-1 背包 / 枚举顺序",
+        "archived": false,
+        "createdAt": "2026-11-20",
+        "messages": [
+          {
+            "role": "user",
+            "text": "为什么 0-1 背包压成一维数组必须容量逆序枚举，而完全背包要正序？"
+          },
+          {
+            "role": "assistant",
+            "text": "把 dp[j] 想象成「只用旧状态拍照更新」：计算 dp[j] 需要用到左边上一行的 dp[j - w]。逆序（从大到小）更新时，左边更小的下标还没被这一轮改动过，所以读到的就是干净的「上一行」；如果正序更新，左边刚被当前物品写新，右边再读就会把同一件物品拿两次（变成完全背包）。"
+          }
+        ]
+      }
+    ]
+  }
+}

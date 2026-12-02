@@ -1,0 +1,65 @@
+{
+  "name": "dsh-llm-mindmap",
+  "version": "0.1.1",
+  "description": "DeepSeek Harness 伴学导图插件：可编辑知识导图、按节编号的笔记、划词隔离讨论、提案审核和按到期日复习",
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./standalone": "./lib/standalone.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/",
+    "skills/",
+    "tests/",
+    "cordis.patch.yml",
+    "README.md",
+    "DESIGN.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/plugin.test.js",
+    "start": "node lib/standalone.js",
+    "build:ui": "npm --prefix frontend run build",
+    "dev:ui": "npm --prefix frontend run dev"
+  },
+  "dependencies": {
+    "@xmldom/xmldom": "0.8.15",
+    "jszip": "3.10.1",
+    "pngjs": "^7.0.0",
+    "zod": "4.4.3"
+  },
+  "optionalDependencies": {
+    "pdfjs-dist": "6.3.289"
+  },
+  "devDependencies": {
+    "dompurify": "3.4.16",
+    "katex": "0.18.7",
+    "marked": "18.0.11"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.1.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -2,3 +2,8 @@
 Thumbs.db
 *.swp
 *.tmp
+node_modules/
+frontend/node_modules/
+.llm-mindmap/
+.llm-mindmap.bak*/
+dist/

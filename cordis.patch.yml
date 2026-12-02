@@ -1,0 +1,6 @@
+- insert:
+    - id: dsh-llm-mindmap
+      name: './lib/index.js'
+      config:
+        routePath: /llm-mindmap
+        autoSyncMarkdown: true
