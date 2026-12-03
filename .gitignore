@@ -7,3 +7,4 @@ frontend/node_modules/
 .llm-mindmap/
 .llm-mindmap.bak*/
 dist/
+*.tgz

@@ -1,6 +1,7 @@
 import { Marked, type TokenizerAndRendererExtension } from 'marked';
 import DOMPurify from 'dompurify';
 import katex from 'katex';
+import { highlightCode } from './highlight';
 import type {
   Mastery,
   MindMapDoc,
@@ -282,31 +283,70 @@ const escapeAttr = (value: string) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!)
   );
 
+const KATEX_MACROS: Record<string, string> = {
+  '\\R': '\\mathbb{R}',
+  '\\E': '\\mathbb{E}',
+  '\\N': '\\mathbb{N}',
+  '\\Z': '\\mathbb{Z}',
+  '\\argmax': '\\operatorname*{argmax}',
+  '\\argmin': '\\operatorname*{argmin}',
+};
+
+const KATEX_BASE_OPTIONS = {
+  throwOnError: false,
+  strict: 'ignore' as const,
+  trust: false,
+  maxExpand: 300,
+  maxSize: 20,
+  macros: KATEX_MACROS,
+};
+
+function findUnescapedMarker(source: string, marker: string): number | undefined {
+  let from = 0;
+  while (from < source.length) {
+    const idx = source.indexOf(marker, from);
+    if (idx < 0) return undefined;
+    let slashCount = 0;
+    for (let i = idx - 1; i >= 0 && source[i] === '\\'; i--) {
+      slashCount += 1;
+    }
+    if (slashCount % 2 === 0) return idx;
+    from = idx + marker.length;
+  }
+  return undefined;
+}
+
 const mathExtension = (
   name: string,
   level: 'block' | 'inline',
   pattern: RegExp,
-  marker: string
-): TokenizerAndRendererExtension => ({
-  name,
-  level,
-  start(source: string) {
-    const idx = source.indexOf(marker);
-    return idx < 0 ? undefined : idx;
-  },
-  tokenizer(source: string) {
-    const match = pattern.exec(source);
-    if (match) {
-      return { type: name, raw: match[0], latex: match[1].trim() };
-    }
-    return undefined;
-  },
-  renderer(token) {
-    const tag = level === 'block' ? 'div' : 'span';
-    const latex = (token as { latex?: string }).latex ?? '';
-    return `<${tag} data-md-math="${escapeAttr(latex)}"></${tag}>`;
-  },
-});
+  marker: string,
+  options: {
+    displayMode?: boolean;
+    validate?: (match: RegExpExecArray) => boolean;
+  } = {}
+): TokenizerAndRendererExtension => {
+  const displayMode = options.displayMode ?? level === 'block';
+  return {
+    name,
+    level,
+    start(source: string) {
+      return findUnescapedMarker(source, marker);
+    },
+    tokenizer(source: string) {
+      const match = pattern.exec(source);
+      if (match && (!options.validate || options.validate(match))) {
+        return { type: name, raw: match[0], latex: match[1].trim() };
+      }
+      return undefined;
+    },
+    renderer(token) {
+      const tag = displayMode ? 'div' : 'span';
+      const latex = (token as { latex?: string }).latex ?? '';
+      return `<${tag} data-md-math="${escapeAttr(latex)}"></${tag}>`;
+    },
+  };
+};
 
 const refExtension: TokenizerAndRendererExtension = {
   name: 'mdRef',
@@ -337,8 +377,26 @@ const parser = new Marked({
     },
   },
   extensions: [
-    mathExtension('blockFormula', 'block', /^\$\$([\s\S]+?)\$\$[ \t]*(?:\r?\n|$)/, '$$'),
-    mathExtension('inlineFormula', 'inline', /^\$(?![\s$])([^\r\n$]{1,2000}?)\$(?!\$)/, '$'),
+    mathExtension('blockFormula', 'block', /^[ \t]{0,6}\$\$([\s\S]+?)\$\$[ \t]*(?:\r?\n|$)/, '$$', {
+      displayMode: true,
+      validate: (m) => m[1].trim().length > 0,
+    }),
+    mathExtension('bracketBlockFormula', 'block', /^[ \t]{0,6}\\\[([\s\S]+?)\\\][ \t]*(?:\r?\n|$)/, '\\[', {
+      displayMode: true,
+      validate: (m) => m[1].trim().length > 0,
+    }),
+    mathExtension('inlineBlockFormula', 'inline', /^\$\$([^\r\n]+?)\$\$/, '$$', {
+      displayMode: true,
+      validate: (m) => m[1].trim().length > 0,
+    }),
+    mathExtension('parenInlineFormula', 'inline', /^\\\(([\s\S]{1,2000}?)\\\)/, '\\(', {
+      displayMode: false,
+      validate: (m) => !m[1].includes('\n\n') && m[1].trim().length > 0,
+    }),
+    mathExtension('inlineFormula', 'inline', /^\$(?!\$)([^\r\n$]{1,2000}?)\$(?!\$|\d)/, '$', {
+      displayMode: false,
+      validate: (m) => m[1].trim().length > 0,
+    }),
     refExtension,
   ],
 });
@@ -369,7 +427,7 @@ export function renderMarkdownToElement(
   const rawHtml = parser.parse(String(source ?? '')) as string;
   el.innerHTML = DOMPurify.sanitize(rawHtml, PURIFY_CONFIG);
 
-  // Render KaTeX formulas
+  // Render KaTeX formulas (supports $$...$$, \[...\], $...$, \(...\))
   for (const node of el.querySelectorAll<HTMLElement>('[data-md-math]')) {
     const latex = node.getAttribute('data-md-math') || '';
     node.setAttribute('aria-label', latex);
@@ -379,16 +437,57 @@ export function renderMarkdownToElement(
     }
     try {
       katex.render(latex, node, {
+        ...KATEX_BASE_OPTIONS,
         displayMode: node.tagName === 'DIV',
-        throwOnError: false,
-        trust: false,
-        maxExpand: 250,
-        maxSize: 16,
       });
       if (node.tagName === 'DIV') node.classList.add('mathd');
     } catch {
       node.textContent = latex;
     }
+  }
+
+  // Render syntax-highlighted code blocks with language badge and copy button
+  for (const codeEl of el.querySelectorAll<HTMLElement>('pre > code')) {
+    const pre = codeEl.parentElement;
+    if (!pre || pre.parentElement?.classList.contains('md-code-block')) continue;
+    const rawCode = codeEl.textContent ?? '';
+    const langMatch = /(?:^|\s)language-([a-zA-Z0-9_+-]+)/.exec(codeEl.className);
+    const { html, language } = highlightCode(rawCode, langMatch?.[1]);
+    codeEl.innerHTML = html;
+    codeEl.classList.add('hljs');
+
+    const wrap = document.createElement('div');
+    wrap.className = 'md-code-block';
+
+    const head = document.createElement('div');
+    head.className = 'md-code-head';
+
+    const langBadge = document.createElement('span');
+    langBadge.className = 'md-code-lang';
+    langBadge.textContent = language;
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'md-code-copy';
+    copyBtn.textContent = '复制';
+    copyBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      void navigator.clipboard
+        ?.writeText(rawCode)
+        .then(() => {
+          copyBtn.textContent = '已复制';
+          setTimeout(() => {
+            copyBtn.textContent = '复制';
+          }, 1500);
+        })
+        .catch(() => {});
+    });
+
+    head.appendChild(langBadge);
+    head.appendChild(copyBtn);
+    pre.replaceWith(wrap);
+    wrap.appendChild(head);
+    wrap.appendChild(pre);
   }
 
   // Render [[...]] section references
@@ -498,10 +597,8 @@ export function renderMarkdownToElement(
 export function renderInlineFormulaHtml(formula: string): string {
   try {
     return katex.renderToString(formula, {
+      ...KATEX_BASE_OPTIONS,
       displayMode: false,
-      throwOnError: false,
-      trust: false,
-      maxExpand: 200,
     });
   } catch {
     return escapeAttr(formula);

@@ -1,14 +1,16 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
 import {
   BookText,
   Compass,
+  Crosshair,
+  Eye,
   FileText,
   FolderGit2,
   GitBranch,
   Lightbulb,
-  MessageSquare,
   Plus,
+  SlidersHorizontal,
   Sparkles,
   BookOpen,
 } from 'lucide-react';
@@ -26,16 +28,47 @@ const KIND_ICON_MAP: Record<NodeKind, React.FC<{ size?: number }>> = {
 
 export const MindMapNodeCard: React.FC<NodeProps<Node<FlowNodeData>>> = ({ data, selected }) => {
   const KindIcon = KIND_ICON_MAP[data.nodeKind] ?? Lightbulb;
+  const [draftTitle, setDraftTitle] = useState(data.title);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const committedRef = useRef(false);
+
+  const isGhost = Boolean(data.ghostSourceProposal);
+  const isEditing = Boolean(data.isEditing) && !isGhost;
+
+  useEffect(() => {
+    if (!isEditing) return;
+    setDraftTitle(data.title);
+    committedRef.current = false;
+    const raf = requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (el) {
+        el.focus();
+        el.select();
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [isEditing, data.title]);
+
+  const commitRename = () => {
+    if (committedRef.current) return;
+    committedRef.current = true;
+    data.onCommitRename(data.nodeId, draftTitle);
+  };
+
+  const cancelRename = () => {
+    if (committedRef.current) return;
+    committedRef.current = true;
+    data.onCancelRename();
+  };
 
   const formulaHtml = useMemo(() => {
     if (!data.keyFormula) return '';
     return renderInlineFormulaHtml(data.keyFormula);
   }, [data.keyFormula]);
 
-  const isGhost = Boolean(data.ghostSourceProposal);
-
   const classes = [
     'mm-node',
+    'nopan',
     selected ? 'selected' : '',
     data.isRoot ? 'is-root' : '',
     data.isDimmed ? 'dimmed' : '',
@@ -48,7 +81,18 @@ export const MindMapNodeCard: React.FC<NodeProps<Node<FlowNodeData>>> = ({ data,
     .join(' ');
 
   return (
-    <div className={classes}>
+    <div
+      className={classes}
+      onDoubleClick={(e) => {
+        if (isEditing) return;
+        e.stopPropagation();
+        if (data.ghostSourceProposal) {
+          data.onReviewProposal(data.ghostSourceProposal.id);
+          return;
+        }
+        data.onOpenNote(data.nodeId);
+      }}
+    >
       {data.isJustLanded && (
         <span className="landing-badge">
           <Sparkles size={10} /> {data.justLandedBadge || '刚入库'}
@@ -67,8 +111,12 @@ export const MindMapNodeCard: React.FC<NodeProps<Node<FlowNodeData>>> = ({ data,
         />
       )}
 
-      {!isGhost && (
-        <div className="mm-hover-actions" onClick={(e) => e.stopPropagation()}>
+      {!isGhost && !isEditing && (
+        <div
+          className="mm-hover-actions"
+          onClick={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
+        >
           <button
             type="button"
             className="mm-action-chip"
@@ -91,8 +139,31 @@ export const MindMapNodeCard: React.FC<NodeProps<Node<FlowNodeData>>> = ({ data,
             title="让 AI 调研扩展此节点"
             onClick={() => data.onAiResearch(data.nodeId)}
           >
-            <Sparkles size={11} /> AI 扩写
+            <Sparkles size={11} /> AI
           </button>
+          {((data.childCount >= 2 && !data.isCollapsed) || (!data.isRoot && data.visibleSiblingCount > 1)) && (
+            <span className="mm-action-sep" />
+          )}
+          {data.childCount >= 2 && !data.isCollapsed && (
+            <button
+              type="button"
+              className="mm-action-chip"
+              title="管理直属子节点的显示与隐藏"
+              onClick={(e) => data.onOpenChildrenManager(data.nodeId, e.currentTarget.getBoundingClientRect())}
+            >
+              <SlidersHorizontal size={11} />
+            </button>
+          )}
+          {!data.isRoot && data.visibleSiblingCount > 1 && (
+            <button
+              type="button"
+              className="mm-action-chip"
+              title="只显示当前节点（收起同级其他兄弟节点）"
+              onClick={() => data.onFocusOnlySibling(data.nodeId)}
+            >
+              <Crosshair size={11} /> 仅看当前
+            </button>
+          )}
         </div>
       )}
 
@@ -115,17 +186,34 @@ export const MindMapNodeCard: React.FC<NodeProps<Node<FlowNodeData>>> = ({ data,
               {data.dueCount > 0 ? `(${data.dueCount})` : ''}
             </span>
           )}
-          {data.threadCount > 0 && (
-            <span className="mm-badge-item" title={`${data.threadCount} 条隔离追问讨论`}>
-              <MessageSquare size={10} />
-              {data.threadCount}
-            </span>
-          )}
           <span className={`mm-mastery-dot ${data.mastery}`} title={`掌握度：${data.mastery}`} />
         </div>
       </div>
 
-      <h3 className="mm-node-title">{data.title}</h3>
+      {isEditing ? (
+        <input
+          ref={inputRef}
+          className="mm-node-title-input"
+          value={draftTitle}
+          onChange={(e) => setDraftTitle(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onBlur={commitRename}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              commitRename();
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              cancelRename();
+            }
+          }}
+        />
+      ) : (
+        <h3 className="mm-node-title">{data.title}</h3>
+      )}
       {data.summary && <p className="mm-node-summary">{data.summary}</p>}
 
       {data.keyFormula && (
@@ -144,6 +232,7 @@ export const MindMapNodeCard: React.FC<NodeProps<Node<FlowNodeData>>> = ({ data,
             const first = data.pendingProposals[0];
             if (first) data.onReviewProposal(first.id);
           }}
+          onDoubleClick={(e) => e.stopPropagation()}
         >
           <span>
             {data.diffState === 'added'
@@ -156,6 +245,22 @@ export const MindMapNodeCard: React.FC<NodeProps<Node<FlowNodeData>>> = ({ data,
         </div>
       )}
 
+      {!isGhost && data.hiddenDirectChildCount > 0 && !data.isCollapsed && (
+        <button
+          type="button"
+          className="mm-hidden-children-pill"
+          onClick={(e) => {
+            e.stopPropagation();
+            data.onOpenChildrenManager(data.nodeId, e.currentTarget.getBoundingClientRect());
+          }}
+          onDoubleClick={(e) => e.stopPropagation()}
+          title="点击管理该节点下已隐藏的子节点"
+        >
+          <Eye size={11} />
+          <span>已隐藏 {data.hiddenDirectChildCount} 项 · 管理显示</span>
+        </button>
+      )}
+
       {!isGhost && (data.childCount > 0 || data.isCollapsed) && (
         <button
           type="button"
@@ -165,6 +270,7 @@ export const MindMapNodeCard: React.FC<NodeProps<Node<FlowNodeData>>> = ({ data,
             e.stopPropagation();
             data.onToggleCollapse(data.nodeId);
           }}
+          onDoubleClick={(e) => e.stopPropagation()}
         >
           {data.isCollapsed ? `+${data.hiddenDescendantCount}` : <GitBranch size={11} />}
         </button>

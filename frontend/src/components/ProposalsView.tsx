@@ -11,6 +11,7 @@ import { ProposalPreviewBody } from './ProposalPreviewBody';
 
 interface ProposalsViewProps {
   doc: MindMapDoc;
+  hosted: boolean;
   selectedProposalId: string | null;
   onSelectProposal: (id: string | null) => void;
   onAcceptProposal: (id: string, edits?: Record<string, unknown>) => Promise<void>;
@@ -23,6 +24,7 @@ interface ProposalsViewProps {
 
 export const ProposalsView: React.FC<ProposalsViewProps> = ({
   doc,
+  hosted,
   selectedProposalId,
   onSelectProposal,
   onAcceptProposal,
@@ -133,11 +135,15 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({
                 <Inbox size={26} style={{ color: 'var(--ink-3)', margin: '0 auto 8px' }} />
                 <div style={{ fontSize: 13, fontWeight: 600 }}>暂无待审提案</div>
                 <p style={{ fontSize: 12, color: 'var(--ink-2)', margin: '4px 0 12px' }}>
-                  可点此写入一组 AI 调研示例提案（含新建节点、追加笔记与复习卡），体验画布 Diff 审阅。
+                  {hosted
+                    ? '由 AI 调研、论文拆解或划词「存到导图」生成的修改建议将在此排队审阅。'
+                    : '可点此写入一组 AI 调研示例提案（含新建节点、追加笔记与复习卡），体验画布 Diff 审阅。'}
                 </p>
-                <button type="button" className="btn pri sm" onClick={onInjectDemoProposals}>
-                  <Sparkles size={13} /> 注入示例 AI 调研提案
-                </button>
+                {!hosted && (
+                  <button type="button" className="btn pri sm" onClick={onInjectDemoProposals}>
+                    <Sparkles size={13} /> 注入示例 AI 调研提案
+                  </button>
+                )}
               </div>
             ) : (
               items.map((p) => {

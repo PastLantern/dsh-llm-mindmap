@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, ChevronDown, ChevronRight, MessageSquare, RotateCcw, Sparkles } from 'lucide-react';
+import { BookOpen, CheckCircle2, ChevronDown, ChevronRight, RotateCcw, Sparkles } from 'lucide-react';
 import type { MindMapDoc, ProblemCard } from '../types';
 import { dueDays, MASTERY_LABELS, PROBLEM_TYPE_LABELS } from '../lib/markdown';
 import { MarkdownContent } from './MarkdownContent';
@@ -10,7 +10,6 @@ interface ReviewViewProps {
   justLandedProblemId?: string | null;
   onRateProblem: (problemId: string, rating: 'again' | 'hard' | 'good') => Promise<void>;
   onJumpToNode: (nodeId: string) => void;
-  onAskProblem: (problem: ProblemCard) => void;
 }
 
 export const ReviewView: React.FC<ReviewViewProps> = ({
@@ -19,7 +18,6 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   justLandedProblemId,
   onRateProblem,
   onJumpToNode,
-  onAskProblem,
 }) => {
   const [scope, setScope] = useState<'due' | 'all'>('due');
   const [activeId, setActiveId] = useState<string | null>(initialProblemId);
@@ -155,15 +153,6 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <button
-                type="button"
-                className="btn xs"
-                onClick={() => onAskProblem(current)}
-                title="针对这道题卡开启隔离考问对话"
-              >
-                <MessageSquare size={12} style={{ color: 'var(--amber)' }} />
-                <span>隔离追问此题</span>
-              </button>
               {parentNode && (
                 <button
                   type="button"

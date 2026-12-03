@@ -1,6 +1,6 @@
 {
   "name": "dsh-llm-mindmap",
-  "version": "0.1.1",
+  "version": "0.2.0-beta.1",
   "description": "DeepSeek Harness 伴学导图插件：可编辑知识导图、按节编号的笔记、划词隔离讨论、提案审核和按到期日复习",
   "license": "MIT",
   "type": "module",
@@ -40,7 +40,8 @@
     "test": "node --test tests/plugin.test.js",
     "start": "node lib/standalone.js",
     "build:ui": "npm --prefix frontend run build",
-    "dev:ui": "npm --prefix frontend run dev"
+    "dev:ui": "npm --prefix frontend run dev",
+    "pack:win": "node scripts/pack-dsh.mjs"
   },
   "dependencies": {
     "@xmldom/xmldom": "0.8.15",

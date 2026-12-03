@@ -15,6 +15,23 @@ export const PENDING_DRAFT_KEY = 'llm-mindmap:pendingDraft';
 
 const SAFE_ID = /^[a-zA-Z0-9_-]{1,100}$/;
 
+export function extractMindMapDoc(data: unknown): MindMapDoc | null {
+  if (!data || typeof data !== 'object') return null;
+  const obj = data as Partial<MindMapDoc> & { state?: Partial<MindMapDoc> };
+  if (obj.version === 2 && Array.isArray(obj.nodes)) {
+    return obj as MindMapDoc;
+  }
+  if (
+    obj.state &&
+    typeof obj.state === 'object' &&
+    obj.state.version === 2 &&
+    Array.isArray(obj.state.nodes)
+  ) {
+    return obj.state as MindMapDoc;
+  }
+  return null;
+}
+
 export class ApiClient {
   private sessionId: string | null;
   private doc: MindMapDoc | null = null;
@@ -154,9 +171,10 @@ export class ApiClient {
         ...(checkRevision && this.doc ? { expectedRevision: this.doc.revision } : {}),
       };
       const data = await this.request<T & Partial<MindMapDoc>>(method, path, payload);
-      if (data && typeof data === 'object' && data.version === 2 && Array.isArray(data.nodes)) {
-        this.doc = data as unknown as MindMapDoc;
-        this.channel?.postMessage({ vaultId: data.vaultId, revision: data.revision });
+      const docPayload = extractMindMapDoc(data);
+      if (docPayload) {
+        this.doc = docPayload;
+        this.channel?.postMessage({ vaultId: docPayload.vaultId, revision: docPayload.revision });
       }
       if (/^proposals\/[^/]+\/(accept|reject)$/.test(path) && data && typeof data === 'object') {
         const res = (data as { result?: { id?: string }; vaultId?: string }).result;
@@ -182,9 +200,10 @@ export class ApiClient {
         form.set(k, v);
       }
       const data = await this.request<T & Partial<MindMapDoc>>('POST', path, form);
-      if (data && typeof data === 'object' && data.version === 2 && Array.isArray(data.nodes)) {
-        this.doc = data as unknown as MindMapDoc;
-        this.channel?.postMessage({ vaultId: data.vaultId, revision: data.revision });
+      const docPayload = extractMindMapDoc(data);
+      if (docPayload) {
+        this.doc = docPayload;
+        this.channel?.postMessage({ vaultId: docPayload.vaultId, revision: docPayload.revision });
       }
       return data as T;
     });

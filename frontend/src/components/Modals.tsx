@@ -277,17 +277,19 @@ export const AiResearchModal: React.FC<AiResearchModalProps> = ({
           </pre>
         </div>
 
-        <div className="modal-foot" style={{ justifyContent: 'space-between' }}>
-          <button
-            type="button"
-            className="btn sm"
-            onClick={async () => {
-              await onInjectDemoProposals();
-              onClose();
-            }}
-          >
-            <Sparkles size={13} /> 演示 AI 成图提案
-          </button>
+        <div className="modal-foot" style={{ justifyContent: hosted ? 'flex-end' : 'space-between' }}>
+          {!hosted && (
+            <button
+              type="button"
+              className="btn sm"
+              onClick={async () => {
+                await onInjectDemoProposals();
+                onClose();
+              }}
+            >
+              <Sparkles size={13} /> 演示 AI 成图提案
+            </button>
+          )}
 
           <div style={{ display: 'flex', gap: 8 }}>
             <button

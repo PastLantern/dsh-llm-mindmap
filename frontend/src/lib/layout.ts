@@ -21,17 +21,24 @@ export interface FlowNodeData extends Record<string, unknown> {
   dueCount: number;
   threadCount: number;
   childCount: number;
+  visibleSiblingCount: number;
+  hiddenDirectChildCount: number;
   hiddenDescendantCount: number;
   isCollapsed: boolean;
   isRoot: boolean;
   isDimmed: boolean;
   diffState?: 'added' | 'modified' | 'promoted';
+  isEditing?: boolean;
   isJustLanded?: boolean;
   justLandedBadge?: string;
   pendingProposals: Proposal[];
   ghostSourceProposal?: Proposal;
   onToggleCollapse: (nodeId: string) => void;
+  onFocusOnlySibling: (nodeId: string) => void;
+  onOpenChildrenManager: (parentId: string, rect: DOMRect) => void;
   onAddChild: (parentId: string) => void;
+  onCommitRename: (nodeId: string, nextTitle: string) => void;
+  onCancelRename: () => void;
   onOpenNote: (nodeId: string) => void;
   onAiResearch: (nodeId: string) => void;
   onReviewProposal: (proposalId: string) => void;
@@ -45,7 +52,8 @@ function estimateNodeHeight(
   title: string,
   summary: string,
   hasFormula: boolean,
-  hasPending: boolean
+  hasPending: boolean,
+  hasHiddenChildrenPill: boolean
 ): number {
   let h = 68; // top meta strip + title + padding
   if (title.length > 16) h += 20;
@@ -55,6 +63,7 @@ function estimateNodeHeight(
   }
   if (hasFormula) h += 38;
   if (hasPending) h += 26;
+  if (hasHiddenChildrenPill) h += 26;
   return Math.max(92, h);
 }
 
@@ -79,12 +88,15 @@ interface LayoutNode {
   ghostSourceProposal?: Proposal;
   height: number;
   children: LayoutNode[];
+  visibleSiblingCount: number;
+  hiddenDirectChildCount: number;
   hiddenDescendantCount: number;
 }
 
 export interface BuildGraphOptions {
   doc: MindMapDoc;
   collapsed: Set<string>;
+  hiddenNodes: Set<string>;
   filter: MasteryFilter;
   showDiffOverlay: boolean;
   showCrossRefs: boolean;
@@ -93,7 +105,11 @@ export interface BuildGraphOptions {
   dueChecker: (dueCountCheckNodeId: string) => { total: number; due: number };
   callbacks: {
     onToggleCollapse: (nodeId: string) => void;
+    onFocusOnlySibling: (nodeId: string) => void;
+    onOpenChildrenManager: (parentId: string, rect: DOMRect) => void;
     onAddChild: (parentId: string) => void;
+    onCommitRename: (nodeId: string, nextTitle: string) => void;
+    onCancelRename: () => void;
     onOpenNote: (nodeId: string) => void;
     onAiResearch: (nodeId: string) => void;
     onReviewProposal: (proposalId: string) => void;
@@ -107,6 +123,7 @@ export function buildMindMapGraph(opts: BuildGraphOptions): {
   const {
     doc,
     collapsed,
+    hiddenNodes,
     filter,
     showDiffOverlay,
     showCrossRefs,
@@ -151,6 +168,19 @@ export function buildMindMapGraph(opts: BuildGraphOptions): {
     return c;
   };
 
+  const nodeById = new Map(doc.nodes.map((n) => [n.id, n]));
+  const isEffectivelyHidden = (nodeId: string): boolean => {
+    const guard = new Set<string>();
+    let cur = nodeById.get(nodeId);
+    while (cur && !guard.has(cur.id)) {
+      guard.add(cur.id);
+      if (cur.parentId === null) return false;
+      if (hiddenNodes.has(cur.id)) return true;
+      cur = nodeById.get(cur.parentId);
+    }
+    return false;
+  };
+
   const layoutNodeMap = new Map<string, LayoutNode>();
 
   const makeLayoutNode = (n: MindMapNode): LayoutNode => {
@@ -161,6 +191,11 @@ export function buildMindMapGraph(opts: BuildGraphOptions): {
     const hasModifierProposal = nodePending.some(
       (p) => p.kind !== 'promote_block' && !(p.kind === 'upsert_node' && !p.payload.nodeId)
     );
+    const directKids = childrenMap.get(n.id) ?? [];
+    const hiddenDirectChildCount = directKids.filter((k) => hiddenNodes.has(k.id)).length;
+    const siblings = n.parentId ? childrenMap.get(n.parentId) ?? [] : [n];
+    const visibleSiblingCount = siblings.filter((s) => !hiddenNodes.has(s.id)).length;
+
     const ln: LayoutNode = {
       id: n.id,
       parentId: n.parentId,
@@ -177,19 +212,36 @@ export function buildMindMapGraph(opts: BuildGraphOptions): {
       isDimmed: filter !== 'all' && mastery !== filter,
       diffState: showDiffOverlay && hasModifierProposal ? 'modified' : undefined,
       pendingProposals: nodePending,
-      height: estimateNodeHeight(n.title, n.summary, Boolean(n.keyFormula), showDiffOverlay && nodePending.length > 0),
+      height: estimateNodeHeight(
+        n.title,
+        n.summary,
+        Boolean(n.keyFormula),
+        showDiffOverlay && nodePending.length > 0,
+        hiddenDirectChildCount > 0 && !collapsed.has(n.id)
+      ),
       children: [],
+      visibleSiblingCount,
+      hiddenDirectChildCount,
       hiddenDescendantCount: collapsed.has(n.id) ? countDescendants(n.id) : 0,
     };
     layoutNodeMap.set(n.id, ln);
     return ln;
   };
 
-  for (const n of doc.nodes) makeLayoutNode(n);
-
-  // Attach real children
   for (const n of doc.nodes) {
-    if (n.parentId && layoutNodeMap.has(n.parentId) && !collapsed.has(n.parentId)) {
+    if (!isEffectivelyHidden(n.id)) {
+      makeLayoutNode(n);
+    }
+  }
+
+  // Attach real children (skipping selectively hidden nodes)
+  for (const n of doc.nodes) {
+    if (
+      n.parentId &&
+      layoutNodeMap.has(n.parentId) &&
+      layoutNodeMap.has(n.id) &&
+      !collapsed.has(n.parentId)
+    ) {
       layoutNodeMap.get(n.parentId)!.children.push(layoutNodeMap.get(n.id)!);
     }
   }
@@ -223,8 +275,10 @@ export function buildMindMapGraph(opts: BuildGraphOptions): {
             diffState: 'added',
             pendingProposals: [p],
             ghostSourceProposal: p,
-            height: estimateNodeHeight(title, summary, Boolean(payload.keyFormula), true),
+            height: estimateNodeHeight(title, summary, Boolean(payload.keyFormula), true, false),
             children: [],
+            visibleSiblingCount: 1,
+            hiddenDirectChildCount: 0,
             hiddenDescendantCount: 0,
           };
           layoutNodeMap.set(gid, gn);
@@ -253,8 +307,10 @@ export function buildMindMapGraph(opts: BuildGraphOptions): {
             diffState: 'promoted',
             pendingProposals: [p],
             ghostSourceProposal: p,
-            height: estimateNodeHeight(title, summary, false, true),
+            height: estimateNodeHeight(title, summary, false, true, false),
             children: [],
+            visibleSiblingCount: 1,
+            hiddenDirectChildCount: 0,
             hiddenDescendantCount: 0,
           };
           layoutNodeMap.set(gid, gn);
@@ -281,7 +337,11 @@ export function buildMindMapGraph(opts: BuildGraphOptions): {
     return h;
   };
 
-  const roots = Array.from(layoutNodeMap.values()).filter((ln) => ln.parentId === null || !layoutNodeMap.has(ln.parentId));
+  const allLayoutNodes = Array.from(layoutNodeMap.values());
+  const explicitRoots = allLayoutNodes.filter((ln) => ln.parentId === null);
+  const roots = explicitRoots.length
+    ? explicitRoots
+    : allLayoutNodes.filter((ln) => !ln.parentId || !layoutNodeMap.has(ln.parentId));
   roots.forEach(measureSubtree);
 
   const flowNodes: Node<FlowNodeData>[] = [];
@@ -315,6 +375,8 @@ export function buildMindMapGraph(opts: BuildGraphOptions): {
         dueCount: ln.dueCount,
         threadCount: ln.threadCount,
         childCount: realChildCount,
+        visibleSiblingCount: ln.visibleSiblingCount,
+        hiddenDirectChildCount: ln.hiddenDirectChildCount,
         hiddenDescendantCount: ln.hiddenDescendantCount,
         isCollapsed: collapsed.has(ln.id),
         isRoot: ln.isRoot,

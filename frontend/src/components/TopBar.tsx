@@ -216,6 +216,20 @@ export const TopBar: React.FC<TopBarProps> = ({
                     placeholder="输入知识库名称..."
                     value={newVaultName}
                     onChange={(e) => setNewVaultName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const name = newVaultName.trim();
+                        if (!name) return;
+                        onCreateVault(name, newVaultTpl);
+                        setNewVaultName('');
+                        setCreatingVault(false);
+                        setVaultMenuOpen(false);
+                      } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        setCreatingVault(false);
+                      }
+                    }}
                     autoFocus
                   />
                   <select
@@ -236,8 +250,9 @@ export const TopBar: React.FC<TopBarProps> = ({
                       type="button"
                       className="btn pri sm"
                       onClick={() => {
-                        if (!newVaultName.trim()) return;
-                        onCreateVault(newVaultName.trim(), newVaultTpl);
+                        const name = newVaultName.trim();
+                        if (!name) return;
+                        onCreateVault(name, newVaultTpl);
                         setNewVaultName('');
                         setCreatingVault(false);
                         setVaultMenuOpen(false);

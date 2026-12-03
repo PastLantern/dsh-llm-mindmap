@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
-  AnchoredThread,
   MainTab,
   MindMapDoc,
   PendingDraftPayload,
@@ -8,14 +7,13 @@ import type {
   ThemeMode,
   VaultRegistry,
 } from './types';
-import { api, PENDING_DRAFT_KEY } from './lib/api';
+import { api, extractMindMapDoc, PENDING_DRAFT_KEY } from './lib/api';
 import { dueDays } from './lib/markdown';
 import { describeAppliedLanding, type AppliedLandingTarget } from './lib/proposalLanding';
 import { TopBar } from './components/TopBar';
 import { MindMapCanvas } from './components/MindMapCanvas';
 import { NoteDrawer } from './components/NoteDrawer';
 import { CanvasProposalDrawer } from './components/CanvasProposalDrawer';
-import { ThreadPanel } from './components/ThreadPanel';
 import { ProposalsView } from './components/ProposalsView';
 import { ReviewView } from './components/ReviewView';
 import { LibraryView } from './components/LibraryView';
@@ -67,14 +65,14 @@ export const App: React.FC = () => {
   const isNarrow = isPanelMode || viewportWidth < 760;
 
   const [noteOpen, setNoteOpen] = useState<boolean>(() => Boolean(params.get('nodeId')));
-  const [noteWidth, setNoteWidth] = useState<number>(() => lsGet('noteW', 490));
+  const [noteWidth, setNoteWidth] = useState<number>(() => lsGet('noteW', 540));
   const [noteFullscreen, setNoteFullscreen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => lsGet<ThemeMode>('theme', 'light'));
 
+  const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
   const [selectedProposalId, setSelectedProposalId] = useState<string | null>(null);
   const [canvasReviewProposalId, setCanvasReviewProposalId] = useState<string | null>(null);
   const [reviewProblemId, setReviewProblemId] = useState<string | null>(null);
-  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [draftNodeId, setDraftNodeId] = useState<string | null>(null);
   const [freshLanding, setFreshLanding] = useState<{
     nodeId?: string;
@@ -99,6 +97,159 @@ export const App: React.FC = () => {
   const [pendingDraft, setPendingDraft] = useState<PendingDraftPayload | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
+  const [collapsedIds, setCollapsedIds] = useState<Set<string>>(() => new Set());
+  const [hiddenNodeIds, setHiddenNodeIds] = useState<Set<string>>(() => new Set());
+  const loadedVisVaultRef = React.useRef<string | null>(null);
+
+  useEffect(() => {
+    const vid = doc?.vaultId;
+    if (!vid || loadedVisVaultRef.current === vid) return;
+    loadedVisVaultRef.current = vid;
+    setCollapsedIds(new Set(lsGet<string[]>(`collapsed:${vid}`, [])));
+    setHiddenNodeIds(new Set(lsGet<string[]>(`hidden:${vid}`, [])));
+  }, [doc?.vaultId]);
+
+  const updateCollapsed = useCallback(
+    (updater: (prev: Set<string>) => Set<string>) => {
+      setCollapsedIds((prev) => {
+        const next = updater(prev);
+        if (doc?.vaultId) lsSet(`collapsed:${doc.vaultId}`, Array.from(next));
+        return next;
+      });
+    },
+    [doc?.vaultId]
+  );
+
+  const updateHidden = useCallback(
+    (updater: (prev: Set<string>) => Set<string>) => {
+      setHiddenNodeIds((prev) => {
+        const next = updater(prev);
+        if (doc?.vaultId) lsSet(`hidden:${doc.vaultId}`, Array.from(next));
+        return next;
+      });
+    },
+    [doc?.vaultId]
+  );
+
+  const toggleCollapseNode = useCallback(
+    (nodeId: string) => {
+      updateCollapsed((prev) => {
+        const next = new Set(prev);
+        if (next.has(nodeId)) next.delete(nodeId);
+        else next.add(nodeId);
+        return next;
+      });
+    },
+    [updateCollapsed]
+  );
+
+  const collapseAllBranches = useCallback(() => {
+    if (!doc) return;
+    const parentIds = new Set<string>();
+    for (const n of doc.nodes) {
+      if (n.parentId) parentIds.add(n.parentId);
+    }
+    const collapsibleIds = doc.nodes.filter((n) => parentIds.has(n.id)).map((n) => n.id);
+    const subCollapsibleIds = doc.nodes
+      .filter((n) => n.parentId !== null && parentIds.has(n.id))
+      .map((n) => n.id);
+    updateCollapsed((prev) => {
+      if (subCollapsibleIds.length > 0 && subCollapsibleIds.some((id) => !prev.has(id))) {
+        return new Set([...prev, ...subCollapsibleIds]);
+      }
+      return new Set(collapsibleIds);
+    });
+  }, [doc, updateCollapsed]);
+
+  const expandAllNodes = useCallback(() => {
+    updateCollapsed(() => new Set());
+  }, [updateCollapsed]);
+
+  const focusOnlySibling = useCallback(
+    (nodeId: string) => {
+      if (!doc) return;
+      const target = doc.nodes.find((n) => n.id === nodeId);
+      if (!target || !target.parentId) return;
+      const siblings = doc.nodes.filter((n) => n.parentId === target.parentId);
+      updateHidden((prev) => {
+        const next = new Set(prev);
+        for (const s of siblings) {
+          if (s.id === nodeId) next.delete(s.id);
+          else next.add(s.id);
+        }
+        return next;
+      });
+    },
+    [doc, updateHidden]
+  );
+
+  const setNodeHidden = useCallback(
+    (nodeId: string, hidden: boolean) => {
+      updateHidden((prev) => {
+        const next = new Set(prev);
+        if (hidden) next.add(nodeId);
+        else next.delete(nodeId);
+        return next;
+      });
+    },
+    [updateHidden]
+  );
+
+  const setChildrenVisibility = useCallback(
+    (parentId: string, mode: 'all' | 'none') => {
+      if (!doc) return;
+      const kids = doc.nodes.filter((n) => n.parentId === parentId);
+      updateHidden((prev) => {
+        const next = new Set(prev);
+        for (const k of kids) {
+          if (mode === 'all') next.delete(k.id);
+          else next.add(k.id);
+        }
+        return next;
+      });
+    },
+    [doc, updateHidden]
+  );
+
+  const clearAllHidden = useCallback(() => {
+    updateHidden(() => new Set());
+  }, [updateHidden]);
+
+  const revealNodePath = useCallback(
+    (targetNodeId: string, docRef?: MindMapDoc) => {
+      const source = docRef ?? doc;
+      if (!source) return;
+      const ancestorIds: string[] = [];
+      let cur = source.nodes.find((n) => n.id === targetNodeId);
+      const guard = new Set<string>();
+      while (cur && cur.parentId && !guard.has(cur.id)) {
+        guard.add(cur.id);
+        ancestorIds.push(cur.parentId);
+        cur = source.nodes.find((n) => n.id === cur!.parentId);
+      }
+      if (ancestorIds.length) {
+        updateCollapsed((prev) => {
+          let changed = false;
+          const next = new Set(prev);
+          for (const aid of ancestorIds) {
+            if (next.delete(aid)) changed = true;
+          }
+          return changed ? next : prev;
+        });
+      }
+      updateHidden((prev) => {
+        let changed = false;
+        const next = new Set(prev);
+        if (next.delete(targetNodeId)) changed = true;
+        for (const aid of ancestorIds) {
+          if (next.delete(aid)) changed = true;
+        }
+        return changed ? next : prev;
+      });
+    },
+    [doc, updateCollapsed, updateHidden]
+  );
+
   const notify = useCallback(
     (
       message: string,
@@ -116,7 +267,7 @@ export const App: React.FC = () => {
   );
 
   const triggerFreshLanding = useCallback(
-    (target: AppliedLandingTarget, badgeText = '刚入库') => {
+    (target: AppliedLandingTarget, badgeText = '刚入库', docRef?: MindMapDoc) => {
       const seq = Date.now();
       setFreshLanding({
         nodeId: target.nodeId,
@@ -126,13 +277,14 @@ export const App: React.FC = () => {
         seq,
       });
       if (target.nodeId) {
+        revealNodePath(target.nodeId, docRef);
         setFocusCanvasTarget({ nodeId: target.nodeId, seq });
       }
       setTimeout(() => {
         setFreshLanding((prev) => (prev?.seq === seq ? null : prev));
       }, 4500);
     },
-    []
+    [revealNodePath]
   );
 
   const jumpToLanding = useCallback(
@@ -183,7 +335,18 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  const adoptDoc = useCallback((nextDoc: MindMapDoc) => {
+  const resetVaultTransientState = useCallback(() => {
+    setEditingNodeId(null);
+    setNoteOpen(false);
+    setNoteFullscreen(false);
+    setCanvasReviewProposalId(null);
+    setDraftNodeId(null);
+    setReviewProblemId(null);
+  }, []);
+
+  const adoptDoc = useCallback((raw: unknown) => {
+    const nextDoc = extractMindMapDoc(raw);
+    if (!nextDoc) return;
     setDoc(nextDoc);
     setSelectedId((prev) => {
       if (prev && nextDoc.nodes.some((n) => n.id === prev)) return prev;
@@ -215,10 +378,10 @@ export const App: React.FC = () => {
   );
 
   useEffect(() => {
-    void loadAll();
+    void loadAll(params.get('vaultId') ?? undefined);
     const draft = api.consumePendingDraft();
     if (draft) setPendingDraft(draft);
-  }, [loadAll]);
+  }, [loadAll, params]);
 
   // DSH host messaging + BroadcastChannel sync + background revision polling
   useEffect(() => {
@@ -226,8 +389,14 @@ export const App: React.FC = () => {
       if (e.origin !== location.origin || e.source !== window.parent) return;
       const d = e.data as { type?: string; sessionId?: string | null } | null;
       if (d?.type === 'llm-mindmap/session') {
+        const prev = api.currentSessionId;
         api.setSessionId(d.sessionId ?? null);
         setSessionId(api.currentSessionId);
+        if (api.currentSessionId !== prev) {
+          setEditingNodeId(null);
+          setCanvasReviewProposalId(null);
+          void loadAll();
+        }
       }
     };
     const onStorage = (e: StorageEvent) => {
@@ -273,7 +442,7 @@ export const App: React.FC = () => {
       window.removeEventListener('storage', onStorage);
       clearInterval(pollTimer);
     };
-  }, [doc, adoptDoc]);
+  }, [doc, adoptDoc, loadAll]);
 
   // Report sidebar focused node to DSH host after 1.5s dwell
   useEffect(() => {
@@ -340,26 +509,28 @@ export const App: React.FC = () => {
 
   const handleAddNode = useCallback(
     async (parentId: string, afterId?: string) => {
-      const title = window.prompt('输入新节点名称：', '新知识点');
-      if (!title || !title.trim()) return;
-      const updated = await runWrite(
-        () =>
-          api.write<MindMapDoc>('POST', 'nodes', {
-            parentId,
-            title: title.trim(),
-            summary: '',
-            ...(afterId ? { afterId } : {}),
-          }),
-        `已新增节点「${title.trim()}」`
+      updateCollapsed((prev) => {
+        if (!prev.has(parentId)) return prev;
+        const next = new Set(prev);
+        next.delete(parentId);
+        return next;
+      });
+      const updated = await runWrite(() =>
+        api.write<MindMapDoc>('POST', 'nodes', {
+          parentId,
+          title: '新知识点',
+          summary: '',
+          ...(afterId ? { afterId } : {}),
+        })
       );
       const created = updated?.result as { id?: string } | undefined;
       if (created?.id) {
         setSelectedId(created.id);
-        setOpenedNoteId(created.id);
-        setNoteOpen(true);
+        setEditingNodeId(created.id);
+        setFocusCanvasTarget({ nodeId: created.id, seq: Date.now() });
       }
     },
-    [runWrite]
+    [runWrite, updateCollapsed]
   );
 
   const handleDeleteNode = useCallback(
@@ -375,19 +546,28 @@ export const App: React.FC = () => {
     [doc, runWrite]
   );
 
-  const handleRenameNode = useCallback(
-    async (nodeId: string) => {
+  const handleStartRenameNode = useCallback((nodeId: string) => {
+    setSelectedId(nodeId);
+    setEditingNodeId(nodeId);
+  }, []);
+
+  const handleCommitRenameNode = useCallback(
+    async (nodeId: string, nextTitle: string) => {
+      setEditingNodeId(null);
       const target = doc?.nodes.find((n) => n.id === nodeId);
-      if (!target) return;
-      const next = window.prompt('重命名节点：', target.title);
-      if (!next || !next.trim() || next.trim() === target.title) return;
+      const trimmed = nextTitle.trim();
+      if (!target || !trimmed || trimmed === target.title) return;
       await runWrite(
-        () => api.write<MindMapDoc>('PATCH', `nodes/${encodeURIComponent(nodeId)}`, { title: next.trim() }),
+        () => api.write<MindMapDoc>('PATCH', `nodes/${encodeURIComponent(nodeId)}`, { title: trimmed }),
         '已重命名节点'
       );
     },
     [doc, runWrite]
   );
+
+  const handleCancelRenameNode = useCallback(() => {
+    setEditingNodeId(null);
+  }, []);
 
   const handleAcceptProposal = useCallback(
     async (
@@ -411,7 +591,7 @@ export const App: React.FC = () => {
       const landing = describeAppliedLanding(next, accepted);
       if (options.fromCanvas) {
         setCanvasReviewProposalId(null);
-        triggerFreshLanding(landing.target, landing.badgeText);
+        triggerFreshLanding(landing.target, landing.badgeText, next);
         if (landing.target.nodeId) setSelectedId(landing.target.nodeId);
       }
       notify(landing.toastMessage, false, undefined, {
@@ -560,33 +740,53 @@ export const App: React.FC = () => {
         onThemeChange={setTheme}
         onOpenSearch={() => setSearchOpen(true)}
         onOpenAiResearch={() => setAiModalTargetId(selectedId)}
-        onSwitchVault={(vid) => void loadAll(vid)}
+        onSwitchVault={(vid) =>
+          void api
+            .write<VaultRegistry>('POST', `vaults/${encodeURIComponent(vid)}/activate`, {}, { checkRevision: false })
+            .then((reg) => {
+              setRegistry({ version: reg.version, activeVaultId: reg.activeVaultId, vaults: reg.vaults });
+              resetVaultTransientState();
+              return loadAll(vid);
+            })
+            .catch((e) => notify((e as Error).message, true))
+        }
         onCreateVault={(name, templateId) =>
           void api
-            .write<MindMapDoc>('POST', 'vaults', { name, templateId })
-            .then((next) => {
-              adoptDoc(next);
-              return api.listVaults().then(setRegistry);
+            .write<VaultRegistry & { state?: MindMapDoc }>('POST', 'vaults', { name, templateId })
+            .then(async (res) => {
+              const createdDoc = extractMindMapDoc(res);
+              resetVaultTransientState();
+              setActiveTab('map');
+              setRegistry({ version: res.version, activeVaultId: res.activeVaultId, vaults: res.vaults });
+              if (createdDoc) adoptDoc(createdDoc);
+              else await loadAll(res.activeVaultId);
             })
             .then(() => notify(`已新建知识库「${name}」`))
             .catch((e) => notify((e as Error).message, true))
         }
         onCreateExampleVault={(example) =>
           void api
-            .write<MindMapDoc>('POST', 'vaults/example', { example })
-            .then((next) => {
-              adoptDoc(next);
-              return api.listVaults().then(setRegistry);
+            .write<VaultRegistry & { state?: MindMapDoc }>('POST', 'vaults/example', { example })
+            .then(async (res) => {
+              const createdDoc = extractMindMapDoc(res);
+              resetVaultTransientState();
+              setActiveTab('map');
+              setRegistry({ version: res.version, activeVaultId: res.activeVaultId, vaults: res.vaults });
+              if (createdDoc) adoptDoc(createdDoc);
+              else await loadAll(res.activeVaultId);
             })
             .then(() => notify('已创建示例知识库'))
             .catch((e) => notify((e as Error).message, true))
         }
         onDeleteVault={(vid) =>
           void api
-            .write<MindMapDoc>('DELETE', `vaults/${encodeURIComponent(vid)}`)
-            .then((next) => {
-              adoptDoc(next);
-              return api.listVaults().then(setRegistry);
+            .write<VaultRegistry>('DELETE', `vaults/${encodeURIComponent(vid)}`, {}, { checkRevision: false })
+            .then(async (res) => {
+              setRegistry({ version: res.version, activeVaultId: res.activeVaultId, vaults: res.vaults });
+              if (vid === doc?.vaultId) {
+                resetVaultTransientState();
+                await loadAll(res.activeVaultId);
+              }
             })
             .then(() => notify('已删除知识库'))
             .catch((e) => notify((e as Error).message, true))
@@ -600,16 +800,29 @@ export const App: React.FC = () => {
               doc={doc}
               selectedId={selectedId}
               noteOpen={noteOpen}
+              hosted={Boolean(sessionId)}
+              collapsed={collapsedIds}
+              hiddenNodes={hiddenNodeIds}
               focusCanvasTarget={focusCanvasTarget}
               freshLandingNodeId={freshLanding?.nodeId}
               freshLandingBadge={freshLanding?.badgeText}
+              onToggleCollapse={toggleCollapseNode}
+              onCollapseAll={collapseAllBranches}
+              onExpandAll={expandAllNodes}
+              onFocusOnlySibling={focusOnlySibling}
+              onSetNodeHidden={setNodeHidden}
+              onSetChildrenVisibility={setChildrenVisibility}
+              onClearAllHidden={clearAllHidden}
+              editingNodeId={editingNodeId}
               onSelectNode={(nid, openDrawer) => {
                 if (openDrawer) setCanvasReviewProposalId(null);
                 handleSelectNode(nid, openDrawer);
               }}
               onAddNode={(pid, afterId) => void handleAddNode(pid, afterId)}
               onDeleteNode={(nid) => void handleDeleteNode(nid)}
-              onRenameNode={(nid) => void handleRenameNode(nid)}
+              onStartRenameNode={handleStartRenameNode}
+              onCommitRenameNode={(nid, title) => void handleCommitRenameNode(nid, title)}
+              onCancelRenameNode={handleCancelRenameNode}
               onOpenAiResearch={(nid) => setAiModalTargetId(nid ?? selectedId)}
               onReviewProposal={(pid) => {
                 setNoteOpen(false);
@@ -651,7 +864,6 @@ export const App: React.FC = () => {
                 width={noteWidth}
                 isNarrow={isNarrow}
                 fullscreen={noteFullscreen}
-                hosted={Boolean(sessionId)}
                 onWidthChange={(w) => {
                   setNoteWidth(w);
                   lsSet('noteW', w);
@@ -736,40 +948,6 @@ export const App: React.FC = () => {
                 }}
                 onAcceptProposal={(pid) => handleAcceptProposal(pid)}
                 onRejectProposal={(pid) => handleRejectProposal(pid)}
-                onStartThread={async (input) => {
-                  if (sessionId) {
-                    const res = await api.write<MindMapDoc & { sessionId?: string }>('POST', 'threads/start', {
-                      ...input,
-                      mainHint: api.getMainHint(),
-                    });
-                    adoptDoc(res);
-                    const created = res.result as { id?: string } | undefined;
-                    if (created?.id) setActiveThreadId(created.id);
-                    if (res.sessionId) api.openThreadInHarness(res.sessionId);
-                  } else {
-                    const opened = await runWrite(() =>
-                      api.write<MindMapDoc>('POST', 'threads/open', {
-                        scope: input.scope,
-                        nodeId: input.nodeId,
-                        blockId: input.blockId,
-                        problemId: input.problemId,
-                        ...(input.quoteId ? { quoteId: input.quoteId } : {}),
-                        ...(input.selection ? { selection: input.selection } : {}),
-                      })
-                    );
-                    const created = opened?.result as AnchoredThread | undefined;
-                    if (!created?.id) return;
-                    setActiveThreadId(created.id);
-                    await runWrite(() =>
-                      api.write<MindMapDoc>(
-                        'POST',
-                        `threads/${encodeURIComponent(created.id)}/messages`,
-                        { text: input.text }
-                      )
-                    );
-                  }
-                }}
-                onOpenThread={(tid) => setActiveThreadId(tid)}
                 onOpenProblemInReview={(pid) => {
                   setReviewProblemId(pid);
                   setActiveTab('review');
@@ -784,6 +962,7 @@ export const App: React.FC = () => {
         {activeTab === 'proposals' && (
           <ProposalsView
             doc={doc}
+            hosted={Boolean(sessionId)}
             selectedProposalId={selectedProposalId}
             onSelectProposal={setSelectedProposalId}
             onAcceptProposal={handleAcceptProposal}
@@ -819,19 +998,6 @@ export const App: React.FC = () => {
               setNoteOpen(true);
               setActiveTab('map');
             }}
-            onAskProblem={(problem) => {
-              void runWrite(() =>
-                api.write<MindMapDoc>('POST', 'threads/open', {
-                  scope: 'problem',
-                  nodeId: problem.nodeId,
-                  blockId: null,
-                  problemId: problem.id,
-                })
-              ).then((res) => {
-                const th = res?.result as AnchoredThread | undefined;
-                if (th?.id) setActiveThreadId(th.id);
-              });
-            }}
           />
         )}
 
@@ -843,57 +1009,6 @@ export const App: React.FC = () => {
             onNotify={(m, err) => notify(m, err)}
           />
         )}
-
-        {activeThreadId && (() => {
-          const activeThread = doc.anchoredThreads.find((t) => t.id === activeThreadId);
-          if (!activeThread) return null;
-          return (
-            <ThreadPanel
-              doc={doc}
-              thread={activeThread}
-              hosted={Boolean(sessionId)}
-              isNarrow={isNarrow}
-              onClose={() => setActiveThreadId(null)}
-              onSelectThread={(tid) => setActiveThreadId(tid)}
-              onSendMessage={async (tid, text) => {
-                await runWrite(() =>
-                  api.write<MindMapDoc>('POST', `threads/${encodeURIComponent(tid)}/messages`, {
-                    text,
-                  })
-                );
-              }}
-              onResetThread={async (tid) => {
-                const res = await runWrite(
-                  () => api.write<MindMapDoc>('POST', `threads/${encodeURIComponent(tid)}/reset`, {}),
-                  '已归档上一轮并开启纯净新讨论'
-                );
-                const next = res?.result as AnchoredThread | undefined;
-                return next?.id ?? null;
-              }}
-              onDeleteThreadGroup={async (tid) => {
-                await runWrite(
-                  () => api.write<MindMapDoc>('DELETE', `threads/${encodeURIComponent(tid)}`),
-                  '已删除该锚点讨论',
-                  { showUndo: true }
-                );
-              }}
-              onSaveToMindmap={(nid, text) => {
-                setDraftNodeId(nid);
-                setPendingDraft({ text, at: Date.now() });
-              }}
-              onJumpToNode={(nid, blockId) => {
-                setSelectedId(nid);
-                setOpenedNoteId(nid);
-                setNoteOpen(true);
-                setActiveTab('map');
-                if (blockId) {
-                  setScrollTarget({ nodeId: nid, blockId, seq: Date.now() });
-                }
-              }}
-              onNotify={(m, err) => notify(m, err)}
-            />
-          );
-        })()}
       </main>
 
       {searchOpen && (
@@ -901,10 +1016,12 @@ export const App: React.FC = () => {
           doc={doc}
           onClose={() => setSearchOpen(false)}
           onSelectNode={(nid) => {
+            revealNodePath(nid);
             setSelectedId(nid);
             setOpenedNoteId(nid);
             setNoteOpen(true);
             setActiveTab('map');
+            setFocusCanvasTarget({ nodeId: nid, seq: Date.now() });
           }}
           onSelectProblem={(pid) => {
             setReviewProblemId(pid);
