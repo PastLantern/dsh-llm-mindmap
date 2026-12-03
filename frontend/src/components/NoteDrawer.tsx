@@ -44,6 +44,7 @@ import { MarkdownContent } from './MarkdownContent';
 interface NoteDrawerProps {
   doc: MindMapDoc;
   node: MindMapNode;
+  onSectionDraftChange: (source: { doc: MindMapDoc; nodeId: string } | null) => void;
   justLandedBlockId?: string | null;
   scrollTarget?: {
     nodeId: string;
@@ -68,16 +69,16 @@ interface NoteDrawerProps {
       mastery: Mastery;
     }>
   ) => Promise<void>;
-  onSaveOverview: (nodeId: string, overview: string) => Promise<void>;
+  onSaveOverview: (nodeId: string, overview: string) => Promise<boolean>;
   onAddBlock: (
     nodeId: string,
-    input: { title: string; tag: string; content: string; afterId?: string }
-  ) => Promise<void>;
+    input: { title: string; tag: string; content: string; afterId: string; clientBlockId: string }
+  ) => Promise<boolean>;
   onUpdateBlock: (
     nodeId: string,
     blockId: string,
     input: { title: string; tag: string; content: string }
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   onMoveBlock: (nodeId: string, blockId: string, toIndex: number) => Promise<void>;
   onDeleteBlock: (nodeId: string, blockId: string) => Promise<void>;
   onPromoteBlock: (
@@ -96,6 +97,7 @@ interface NoteDrawerProps {
 export const NoteDrawer: React.FC<NoteDrawerProps> = ({
   doc,
   node,
+  onSectionDraftChange,
   justLandedBlockId,
   scrollTarget,
   width,
@@ -143,6 +145,14 @@ export const NoteDrawer: React.FC<NoteDrawerProps> = ({
   const [secTag, setSecTag] = useState(doc.template.noteTags[0] || '笔记');
   const [secContent, setSecContent] = useState('');
   const [secPreview, setSecPreview] = useState(false);
+  const [savingSection, setSavingSection] = useState(false);
+  const newBlockId = useRef('');
+  const sectionEditorOpen = editingKey !== null || addingAfterKey !== null;
+  useEffect(() => {
+    if (!sectionEditorOpen) return;
+    onSectionDraftChange({ doc, nodeId: node.id });
+    return () => onSectionDraftChange(null);
+  }, [sectionEditorOpen, doc, node.id, onSectionDraftChange]);
 
   // Promote form state
   const [promoteTitle, setPromoteTitle] = useState('');
@@ -150,8 +160,6 @@ export const NoteDrawer: React.FC<NoteDrawerProps> = ({
 
   useEffect(() => {
     setEditingMeta(false);
-    setEditingKey(null);
-    setAddingAfterKey(null);
     setPromotingBlockId(null);
     setOpenMenuKey(null);
     setMetaTitle(node.title);
@@ -277,6 +285,7 @@ export const NoteDrawer: React.FC<NoteDrawerProps> = ({
   );
 
   const openEditor = (sec: SectionInfo) => {
+    if (savingSection) return;
     setOpenMenuKey(null);
     setAddingAfterKey(null);
     setEditingKey(sec.key);
@@ -287,6 +296,8 @@ export const NoteDrawer: React.FC<NoteDrawerProps> = ({
   };
 
   const openAdder = (afterKey: string) => {
+    if (savingSection) return;
+    newBlockId.current = 'nb-' + crypto.randomUUID();
     setOpenMenuKey(null);
     setEditingKey(null);
     setAddingAfterKey(afterKey);
@@ -296,37 +307,26 @@ export const NoteDrawer: React.FC<NoteDrawerProps> = ({
     setSecPreview(false);
   };
 
-  const saveSectionEdit = async () => {
-    if (!editingKey) return;
-    if (editingKey === 'overview') {
-      await onSaveOverview(node.id, secContent);
-    } else {
-      if (!secTitle.trim()) {
-        onNotify('小节标题不能为空', true);
-        return;
-      }
-      await onUpdateBlock(node.id, editingKey, {
-        title: secTitle.trim(),
-        tag: secTag,
-        content: secContent,
-      });
-    }
-    setEditingKey(null);
-  };
-
-  const saveNewBlock = async () => {
-    if (!addingAfterKey) return;
-    if (!secTitle.trim()) {
-      onNotify('请输入小节标题', true);
+  const saveSection = async () => {
+    if (savingSection || !sectionEditorOpen) return;
+    if (editingKey !== 'overview' && !secTitle.trim()) {
+      onNotify('小节标题不能为空', true);
       return;
     }
-    await onAddBlock(node.id, {
-      title: secTitle.trim(),
-      tag: secTag,
-      content: secContent,
-      afterId: addingAfterKey,
-    });
-    setAddingAfterKey(null);
+    setSavingSection(true);
+    try {
+      const input = { title: secTitle.trim(), tag: secTag, content: secContent };
+      let saved = false;
+      if (addingAfterKey) saved = await onAddBlock(node.id, { ...input, afterId: addingAfterKey, clientBlockId: newBlockId.current });
+      else if (editingKey === 'overview') saved = await onSaveOverview(node.id, secContent);
+      else if (editingKey) saved = await onUpdateBlock(node.id, editingKey, input);
+      if (saved) {
+        setEditingKey(null);
+        setAddingAfterKey(null);
+      }
+    } finally {
+      setSavingSection(false);
+    }
   };
 
   const scrollToSection = useCallback((key: string, headingText?: string | null) => {
@@ -465,7 +465,7 @@ export const NoteDrawer: React.FC<NoteDrawerProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: 12.5 }}>
                 <span className="ob-sync-dot" />
-                <span>已实时导出为标准 Obsidian Markdown</span>
+                <span>Markdown 单向导出 · 在 Obsidian 中改过的文件会保留</span>
               </div>
               {mdMeta?.vaultName && (
                 <span style={{ fontSize: 11.5, color: 'var(--ink-3)' }}>Vault：{mdMeta.vaultName}</span>
@@ -823,7 +823,7 @@ export const NoteDrawer: React.FC<NoteDrawerProps> = ({
                       </div>
 
                       {editingKey === sec.key ? (
-                        <div className="ob-edit-box">
+                        <fieldset className="ob-edit-box" disabled={savingSection}>
                           {sec.kind === 'note' && (
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 130px', gap: 8 }}>
                               <input
@@ -878,7 +878,7 @@ export const NoteDrawer: React.FC<NoteDrawerProps> = ({
                               onKeyDown={(e) => {
                                 if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                                   e.preventDefault();
-                                  void saveSectionEdit();
+                                  void saveSection();
                                 }
                               }}
                               autoFocus
@@ -889,11 +889,11 @@ export const NoteDrawer: React.FC<NoteDrawerProps> = ({
                             <button type="button" className="btn sm" onClick={() => setEditingKey(null)}>
                               取消
                             </button>
-                            <button type="button" className="btn pri sm" onClick={() => void saveSectionEdit()}>
+                            <button type="button" className="btn pri sm" onClick={() => void saveSection()}>
                               保存小节
                             </button>
                           </div>
-                        </div>
+                        </fieldset>
                       ) : (
                         <div className="ob-sec-body">
                           {sec.content?.trim() ? (
@@ -966,7 +966,7 @@ export const NoteDrawer: React.FC<NoteDrawerProps> = ({
 
                   {/* Inline Add Block Form */}
                   {addingAfterKey === sec.key && (
-                    <div className="ob-edit-box" style={{ margin: '18px 0', borderColor: 'var(--accent)' }}>
+                    <fieldset className="ob-edit-box" disabled={savingSection} style={{ margin: '18px 0', borderColor: 'var(--accent)' }}>
                       <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--accent)' }}>
                         在「{sec.num}. {sec.title}」后面插入新小节
                       </div>
@@ -999,7 +999,7 @@ export const NoteDrawer: React.FC<NoteDrawerProps> = ({
                         onKeyDown={(e) => {
                           if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                             e.preventDefault();
-                            void saveNewBlock();
+                            void saveSection();
                           }
                         }}
                       />
@@ -1007,11 +1007,11 @@ export const NoteDrawer: React.FC<NoteDrawerProps> = ({
                         <button type="button" className="btn sm" onClick={() => setAddingAfterKey(null)}>
                           取消
                         </button>
-                        <button type="button" className="btn pri sm" onClick={() => void saveNewBlock()}>
+                        <button type="button" className="btn pri sm" onClick={() => void saveSection()}>
                           插入小节
                         </button>
                       </div>
-                    </div>
+                    </fieldset>
                   )}
                 </React.Fragment>
               );

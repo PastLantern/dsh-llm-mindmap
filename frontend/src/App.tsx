@@ -61,6 +61,7 @@ export const App: React.FC = () => {
   );
   const [selectedId, setSelectedId] = useState<string | null>(() => params.get('nodeId'));
   const [openedNoteId, setOpenedNoteId] = useState<string | null>(() => params.get('nodeId'));
+  const [sectionDraftSource, setSectionDraftSource] = useState<{ doc: MindMapDoc; nodeId: string } | null>(null);
   const [viewportWidth, setViewportWidth] = useState<number>(() => window.innerWidth);
   const isNarrow = isPanelMode || viewportWidth < 760;
 
@@ -487,15 +488,19 @@ export const App: React.FC = () => {
       } catch (err) {
         const e = err as Error & { status?: number };
         if (e.status === 409 && doc) {
-          notify('导图内容已在其他会话更新，已自动刷新', true);
-          await loadAll(doc.vaultId);
+          try {
+            adoptDoc(await api.refresh(doc.vaultId));
+            notify('其他会话已修改导图，本次保存未成功，请检查后重试', true);
+          } catch {
+            notify('版本冲突，暂时无法刷新导图，请恢复连接后重试', true);
+          }
         } else {
           notify(e.message || '操作失败', true);
         }
         return null;
       }
     },
-    [adoptDoc, doc, loadAll, notify]
+    [adoptDoc, doc, notify]
   );
 
   // Actions
@@ -689,10 +694,12 @@ export const App: React.FC = () => {
     notify('已注入 3 条示例 AI 调研提案，画布已高亮显示 Diff！');
   }, [doc, notify, runWrite]);
 
-  const activeNode = useMemo(
-    () => (doc && openedNoteId ? doc.nodes.find((n) => n.id === openedNoteId) ?? null : null),
-    [doc, openedNoteId]
-  );
+  // A refresh can remove the edited section or its node. Keep the form available
+  // for retrying or copying its contents until the user finishes editing.
+  const draftSource = sectionDraftSource?.doc.vaultId === doc?.vaultId &&
+    (!openedNoteId || openedNoteId === sectionDraftSource?.nodeId) ? sectionDraftSource : null;
+  const noteDoc = draftSource?.doc ?? doc;
+  const activeNode = noteDoc?.nodes.find((n) => n.id === (draftSource?.nodeId ?? openedNoteId));
 
   const pendingCount = useMemo(
     () => (doc ? doc.proposals.filter((p) => p.status === 'pending').length : 0),
@@ -855,10 +862,12 @@ export const App: React.FC = () => {
               );
             })()}
 
-            {noteOpen && !canvasReviewProposalId && activeNode && (
+            {noteOpen && !canvasReviewProposalId && activeNode && noteDoc && (
               <NoteDrawer
-                doc={doc}
+                key={noteDoc.vaultId + '/' + activeNode.id}
+                doc={noteDoc}
                 node={activeNode}
+                onSectionDraftChange={setSectionDraftSource}
                 justLandedBlockId={freshLanding?.nodeId === activeNode.id ? freshLanding.blockId : null}
                 scrollTarget={scrollTarget}
                 width={noteWidth}
@@ -887,20 +896,18 @@ export const App: React.FC = () => {
                     '已更新节点信息'
                   );
                 }}
-                onSaveOverview={async (nid, overview) => {
-                  await runWrite(
+                onSaveOverview={async (nid, overview) =>
+                  Boolean(await runWrite(
                     () => api.write<MindMapDoc>('PUT', `nodes/${encodeURIComponent(nid)}/overview`, { overview }),
                     '已保存核心框架'
-                  );
-                }}
-                onAddBlock={async (nid, input) => {
-                  await runWrite(
+                  ))}
+                onAddBlock={async (nid, input) =>
+                  Boolean(await runWrite(
                     () => api.write<MindMapDoc>('POST', `nodes/${encodeURIComponent(nid)}/blocks`, input),
                     '已插入新小节'
-                  );
-                }}
-                onUpdateBlock={async (nid, bid, input) => {
-                  await runWrite(
+                  ))}
+                onUpdateBlock={async (nid, bid, input) =>
+                  Boolean(await runWrite(
                     () =>
                       api.write<MindMapDoc>(
                         'PATCH',
@@ -908,8 +915,7 @@ export const App: React.FC = () => {
                         input
                       ),
                     '已保存小节修改'
-                  );
-                }}
+                  ))}
                 onMoveBlock={async (nid, bid, toIndex) => {
                   await runWrite(() =>
                     api.write<MindMapDoc>(
