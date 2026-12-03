@@ -128,7 +128,7 @@ export const MindMapNodeCard: React.FC<NodeProps<Node<FlowNodeData>>> = ({ data,
           <button
             type="button"
             className="mm-action-chip"
-            title="添加子节点 (Tab)"
+            title="添加子节点 (Shift+Enter)"
             onClick={() => data.onAddChild(data.nodeId)}
           >
             <Plus size={11} /> 子节点
@@ -202,13 +202,11 @@ export const MindMapNodeCard: React.FC<NodeProps<Node<FlowNodeData>>> = ({ data,
           onBlur={commitRename}
           onKeyDown={(e) => {
             e.stopPropagation();
-            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              commitRename();
-            } else if (e.key === 'Escape') {
-              e.preventDefault();
-              cancelRename();
-            }
+            if (e.nativeEvent.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return;
+            e.preventDefault();
+            if (e.key === 'Enter') commitRename();
+            else cancelRename();
+            e.currentTarget.closest<HTMLElement>('.react-flow__node')?.focus({ preventScroll: true });
           }}
         />
       ) : (

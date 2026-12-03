@@ -86,13 +86,11 @@ const OutlineTitleInput: React.FC<OutlineTitleInputProps> = ({
       onBlur={commit}
       onKeyDown={(e) => {
         e.stopPropagation();
-        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-          e.preventDefault();
-          commit();
-        } else if (e.key === 'Escape') {
-          e.preventDefault();
-          cancel();
-        }
+        if (e.nativeEvent.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return;
+        e.preventDefault();
+        if (e.key === 'Enter') commit();
+        else cancel();
+        e.currentTarget.closest<HTMLElement>('.outline-row')?.focus({ preventScroll: true });
       }}
     />
   );
@@ -308,43 +306,30 @@ const CanvasInner: React.FC<MindMapCanvasProps> = ({
     return () => clearTimeout(t);
   }, [doc.vaultId, fitView, focusCanvasTarget]);
 
-  // Keyboard shortcuts on canvas
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (editingNodeId) return;
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      if (!selectedId) return;
-      const cur = doc.nodes.find((n) => n.id === selectedId);
-      if (!cur) return;
+  const handleNodeShortcut = (e: React.KeyboardEvent<HTMLDivElement>, nodeId: string) => {
+    if (editingNodeId || e.defaultPrevented || e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+    const node = doc.nodes.find((n) => n.id === nodeId);
+    if (!node) return;
 
-      if (e.key === 'Tab') {
-        e.preventDefault();
-        onAddNode(cur.id);
-      } else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
-        if (mapMode === 'canvas') {
-          e.preventDefault();
-          onAddNode(cur.parentId ?? cur.id, cur.parentId ? cur.id : undefined);
-        }
-      } else if (e.key === 'F2') {
-        e.preventDefault();
-        onStartRenameNode(cur.id);
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && cur.parentId !== null) {
-        e.preventDefault();
-        onDeleteNode(cur.id);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedId, editingNodeId, doc.nodes, mapMode, onAddNode, onDeleteNode, onStartRenameNode]);
+    let action: () => void;
+    if (e.key === 'Enter' && e.shiftKey) {
+      action = () => onAddNode(node.id);
+    } else if (e.shiftKey) {
+      return;
+    } else if (e.key === 'Enter' && mapMode === 'canvas') {
+      action = () => onAddNode(node.parentId ?? node.id, node.parentId ? node.id : undefined);
+    } else if (e.key === 'F2') {
+      action = () => onStartRenameNode(node.id);
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && node.parentId !== null) {
+      action = () => onDeleteNode(node.id);
+    } else {
+      return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) action();
+  };
 
   // Ordered nodes for outline mode (respects collapsed branches)
   const outlineItems = useMemo(() => {
@@ -425,7 +410,7 @@ const CanvasInner: React.FC<MindMapCanvasProps> = ({
           <span className="canvas-top-banner-text" style={{ color: 'var(--ink-2)' }}>
             {mapMode === 'canvas' ? (
               <>
-                单击选中 · 双击节点进入活笔记 · <kbd>Tab</kbd> 加子节点
+                单击选中 · 双击节点进入活笔记 · <kbd>Shift+Enter</kbd> 加子节点
               </>
             ) : (
               '单击选中 · 双击节点进入活笔记 · 点击左侧箭头折叠分支'
@@ -455,9 +440,18 @@ const CanvasInner: React.FC<MindMapCanvasProps> = ({
           maxZoom={1.7}
           nodesDraggable={false}
           nodesConnectable={false}
+          deleteKeyCode={null}
           zoomOnDoubleClick={false}
           proOptions={{ hideAttribution: true }}
-          onNodeClick={(_e, node) => {
+          onKeyDownCapture={(e) => {
+            const target = e.target;
+            if (target instanceof HTMLElement && target.matches('.react-flow__node') &&
+                e.currentTarget.contains(target) && target.dataset.id) {
+              handleNodeShortcut(e, target.dataset.id);
+            }
+          }}
+          onNodeClick={(e, node) => {
+            if (e.currentTarget instanceof HTMLElement) e.currentTarget.focus({ preventScroll: true });
             onSelectNode(node.id, false);
           }}
         >
@@ -494,7 +488,14 @@ const CanvasInner: React.FC<MindMapCanvasProps> = ({
                     key={node.id}
                     className={`outline-row ${node.id === selectedId ? 'selected' : ''}`}
                     style={{ marginLeft: depth * 22, opacity: isHidden ? 0.5 : 1 }}
-                    onClick={() => onSelectNode(node.id, false)}
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.target === e.currentTarget) handleNodeShortcut(e, node.id);
+                    }}
+                    onClick={(e) => {
+                      e.currentTarget.focus({ preventScroll: true });
+                      onSelectNode(node.id, false);
+                    }}
                     onDoubleClick={() => onSelectNode(node.id, true)}
                   >
                     {childCount > 0 ? (

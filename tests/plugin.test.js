@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Store } from '../lib/store.js';
@@ -97,6 +97,23 @@ test('复习打分会更新掌握度和下次复习日期', async () => {
   } finally { await ctx.close(); }
 });
 
+test('新小节的响应丢失后重试只插入一次', async () => {
+  const ctx = await setup();
+  try {
+    const route = 'nodes/node-rsi-notes/blocks';
+    const body = { clientBlockId: 'nb-test-retry', title: '重试', tag: '工程实践', content: '原稿', afterId: 'overview', expectedRevision: ctx.revision };
+    const first = await ctx.call('POST', route, body);
+    const replay = await ctx.call('POST', route, body);
+    assert.equal(first.status, 200);
+    assert.equal(replay.status, 200);
+    assert.equal(replay.json.revision, first.json.revision);
+    const revised = await ctx.write('POST', route, { ...body, content: '改稿' });
+    assert.equal(revised.status, 200);
+    const blocks = revised.json.nodes.find(n => n.id === 'node-rsi-notes').note.blocks;
+    assert.deepEqual(blocks.filter(b => b.id === body.clientBlockId).map(b => b.content), ['改稿']);
+  } finally { await ctx.close(); }
+});
+
 test('升格一节后，指向它的引用改为指向新的子节点', async () => {
   const ctx = await setup();
   try {
@@ -115,6 +132,62 @@ test('双链 Markdown 按小节编号，引用转成标题链接', async () => {
     assert.ok(page.includes('## 1 核心框架'));
     assert.ok(!page.includes('[[#'));
     assert.ok(page.includes('[[nodes/node-rsi-notes#五条护栏|§'));
+  } finally { await ctx.close(); }
+});
+
+test('同步和重启都保留手写文件、改过的导出和旧版 Vault 的编辑', async () => {
+  const ctx = await setup();
+  try {
+    const dir = ctx.store.vaultDirectory(ctx.vaultId);
+    const file = name => path.join(dir, 'markdown', name);
+    const custom = 'nodes/自己的笔记.md';
+    const edited = 'nodes/node-gqa.md';
+    const card = 'problems/prob-gqa-code.md';
+    for (const name of [custom, edited, card, 'INDEX.md']) await writeFile(file(name), 'Obsidian 草稿');
+    await unlink(path.join(dir, 'markdown-export.json')); // Simulate upgrading a pre-manifest vault.
+    const upgraded = new Store(ctx.dir, { onExportError: e => { throw e; } });
+    await upgraded.ready;
+    await upgraded.transact(ctx.vaultId, undefined, doc => {
+      doc.nodes.find(node => node.id === 'node-gqa').title = '导图里的 GQA';
+      doc.nodes.find(node => node.id === 'node-rope').title = '导图里的 RoPE';
+      doc.problems = doc.problems.filter(p => p.id !== 'prob-gqa-code');
+    });
+    await new Store(ctx.dir).ready;
+    for (const name of [custom, edited, card, 'INDEX.md']) assert.equal(await readFile(file(name), 'utf8'), 'Obsidian 草稿');
+    assert.match(await readFile(file('nodes/node-rope.md'), 'utf8'), /导图里的 RoPE/);
+  } finally { await ctx.close(); }
+});
+
+test('删除节点只清理未被外部修改的导出，撤销后正常同步', async () => {
+  const ctx = await setup();
+  try {
+    const dir = path.join(ctx.store.vaultDirectory(ctx.vaultId), 'markdown');
+    const node = path.join(dir, 'nodes/node-harness.md');
+    const card = path.join(dir, 'problems/prob-harness-cache.md');
+    await writeFile(card, '保留我的题解');
+    const removed = await ctx.write('DELETE', 'nodes/node-harness');
+    assert.equal(removed.status, 200);
+    await assert.rejects(readFile(node), { code: 'ENOENT' });
+    assert.equal(await readFile(card, 'utf8'), '保留我的题解');
+    const undone = await ctx.call('POST', 'undo/' + removed.json.undoToken, {});
+    assert.equal(undone.status, 200);
+    assert.match(await readFile(node, 'utf8'), /Harness/);
+    assert.equal(await readFile(card, 'utf8'), '保留我的题解');
+  } finally { await ctx.close(); }
+});
+
+test('同步在替换文件时中断，重启会恢复暂存的外部编辑', async () => {
+  const ctx = await setup();
+  try {
+    const dir = ctx.store.vaultDirectory(ctx.vaultId);
+    const target = path.join(dir, 'markdown/nodes/node-gqa.md');
+    const pending = path.join(dir, 'markdown-pending/nodes/node-gqa.md');
+    await mkdir(path.dirname(pending), { recursive: true });
+    await writeFile(target, '正在保存的外部编辑');
+    await rename(target, pending);
+    await new Store(ctx.dir).ready;
+    assert.equal(await readFile(target, 'utf8'), '正在保存的外部编辑');
+    await assert.rejects(readFile(pending), { code: 'ENOENT' });
   } finally { await ctx.close(); }
 });
 
