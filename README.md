@@ -2,9 +2,9 @@
 
 面向 **DeepSeek Harness (`@deepseek-ai/dsh`)** 的双端知识导图与学习沉淀插件。它把**思维导图 / 大纲视图**、**按节编号的演进式活笔记**、**AI 提案审核队列**、**到期复习卡**和 **Obsidian 双链 Markdown 同步**整合在本地工作区，并附带一份可直接在线阅读的大模型知识库。
 
-- **当前开发分支（`main`）**：`v0.2.0-beta.1`（React Flow 轻量化界面、提案落点可视化、Obsidian 原生打开、公式与代码高亮、防覆盖 Markdown 同步）
-- **稳定预构建包**：`v0.1.1` · [macOS 安装包](./dsh-llm-mindmap-0.1.1.tgz?raw=true) · [Windows 安装包](./dsh-llm-mindmap-0.1.1-win.1.tgz?raw=true) · [GitHub Releases](https://github.com/PastLantern/dsh-llm-mindmap/releases/tag/v0.1.1)
-- **延伸文档**：[架构设计 (`DESIGN.md`)](./DESIGN.md) · [大模型知识库总览](./nodes/llm-root.md)
+- **最新预览版（Pre-release）**：[`v0.2.0-beta.1`](https://github.com/PastLantern/dsh-llm-mindmap/releases/tag/v0.2.0-beta.1) · [下载插件包 (`dsh-llm-mindmap-0.2.0-beta.1.tgz`)](https://github.com/PastLantern/dsh-llm-mindmap/releases/download/v0.2.0-beta.1/dsh-llm-mindmap-0.2.0-beta.1.tgz)（React Flow 轻量化界面、提案落点可视化、Obsidian 原生打开、公式与代码高亮、防覆盖 Markdown 同步）
+- **当前稳定版（Latest）**：[`v0.1.1`](https://github.com/PastLantern/dsh-llm-mindmap/releases/tag/v0.1.1) · [macOS 安装包](https://github.com/PastLantern/dsh-llm-mindmap/releases/download/v0.1.1/dsh-llm-mindmap-0.1.1.tgz) · [Windows 安装包](https://github.com/PastLantern/dsh-llm-mindmap/releases/download/v0.1.1/dsh-llm-mindmap-0.1.1-win.1.tgz)
+- **延伸文档**：[架构设计 (`DESIGN.md`)](./DESIGN.md) · [大模型知识库 (`knowledge-base/`)](./knowledge-base/README.md)
 
 ---
 
@@ -26,7 +26,7 @@
 - **落点预演与入库定位**：审阅前在画布 Diff 提示和预览抽屉中清晰展示目标父路径、目标 `§N` 节位与升格关系，支持行内微调后再采纳；采纳后记录精确落点并高亮跳转定位。
 - **AI 调研成图与对话收纳**：顶栏提供「AI 调研成图」入口，在 Harness 主会话中也可点击回答下方的「存到导图」进入草稿或待审队列。
 
-> **关于 `v0.2.0-beta.1` 轻量化改版的说明**：当前 `main` 分支优先重构了导图画布、活笔记与提案落点体验；划词独立追问的后端会话隔离能力仍完整保留，前端独立追问入口将在后续版本中重新整合。若现在需要该交互，可先安装 `v0.1.1` 预构建包。
+> **关于 `v0.2.0-beta.1` 轻量化改版的说明**：当前 `v0.2.0-beta.1` 优先重构了导图画布、活笔记与提案落点体验；划词独立追问的后端会话隔离能力仍完整保留，前端独立追问入口将在后续版本中重新整合。若现在需要划词独立追问交互，可先安装稳定版 `v0.1.1`。
 
 ### 4. 复习卡与资料库
 - **主动回忆复习卡**：按到期日排期（先回忆后揭晓答案），三档打分自动计算下次复习时间（1 / 3 / 7 天后）；含复习卡的节点掌握度自动由卡片汇总。
@@ -37,32 +37,45 @@
 
 ## 安装与使用
 
-需要 **Node.js 22+**；如需作为插件挂载到 DeepSeek Harness，还需安装 `dsh` 命令行工具。
+需要 **Node.js 22+**；如需作为插件挂载到 DeepSeek Harness，还需安装 `dsh` 命令行工具。所有预构建 `.tgz` 安装包统一托管在 [GitHub Releases](https://github.com/PastLantern/dsh-llm-mindmap/releases)。
 
-### 方式一：在 DeepSeek Harness 中安装 `v0.1.1` 预构建包
+### 方式一：下载预构建包安装到 DeepSeek Harness
 
-#### macOS
+#### 安装 `v0.2.0-beta.1` 预览版
 
-将 [macOS 安装包](./dsh-llm-mindmap-0.1.1.tgz?raw=true) 下载到 `Downloads` 后执行：
+从 [v0.2.0-beta.1 Release](https://github.com/PastLantern/dsh-llm-mindmap/releases/tag/v0.2.0-beta.1) 下载 `dsh-llm-mindmap-0.2.0-beta.1.tgz` 到 `Downloads` 后执行：
 
-```sh
-dsh plugin --profile web add "$HOME/Downloads/dsh-llm-mindmap-0.1.1.tgz"
-dsh --profile web --no-open
-```
+- **Windows (PowerShell)**：
+  ```powershell
+  $bundle = Join-Path $HOME 'Downloads/dsh-llm-mindmap-0.2.0-beta.1.tgz'
+  dsh.cmd plugin --profile web add ($bundle -replace '\\', '/')
+  dsh.cmd --profile web --no-open
+  ```
+- **macOS / Linux**：
+  ```sh
+  dsh plugin --profile web add "$HOME/Downloads/dsh-llm-mindmap-0.2.0-beta.1.tgz"
+  dsh --profile web --no-open
+  ```
 
-#### Windows (PowerShell)
+#### 安装 `v0.1.1` 稳定版
 
-确认 Harness 的 Web profile 可正常启动，将 [Windows 安装包](./dsh-llm-mindmap-0.1.1-win.1.tgz?raw=true) 下载到 `Downloads` 后执行：
+从 [v0.1.1 Release](https://github.com/PastLantern/dsh-llm-mindmap/releases/tag/v0.1.1) 下载对应系统安装包（macOS：`dsh-llm-mindmap-0.1.1.tgz`，Windows：`dsh-llm-mindmap-0.1.1-win.1.tgz`）到 `Downloads` 后执行：
 
-```powershell
-$bundle = Join-Path $HOME 'Downloads/dsh-llm-mindmap-0.1.1-win.1.tgz'
-dsh.cmd plugin --profile web add ($bundle -replace '\\', '/')
-dsh.cmd --profile web --no-open
-```
+- **macOS**：
+  ```sh
+  dsh plugin --profile web add "$HOME/Downloads/dsh-llm-mindmap-0.1.1.tgz"
+  dsh --profile web --no-open
+  ```
+- **Windows (PowerShell)**：
+  ```powershell
+  $bundle = Join-Path $HOME 'Downloads/dsh-llm-mindmap-0.1.1-win.1.tgz'
+  dsh.cmd plugin --profile web add ($bundle -replace '\\', '/')
+  dsh.cmd --profile web --no-open
+  ```
 
-> 若本地命令为 `dsh.exe`，将上述 `dsh.cmd` 替换为 `dsh.exe`。也可以在 Harness 的「插件 → 添加插件」中直接粘贴 `.tgz` 的绝对路径，启用后按提示重启当前 profile。
+> 若 Windows 下命令为 `dsh.exe`，将上述 `dsh.cmd` 替换为 `dsh.exe`。也可以在 Harness 的「插件 → 添加插件」中直接粘贴 `.tgz` 的绝对路径，启用后按提示重启当前 profile。打开 Harness 后，从会话顶栏的导图图标或右侧栏「+ → 伴学导图」进入；首次在空白工作区启动会自动载入「大模型知识库」和「算法面试刷题库」两个示例。
 
-### 方式二：从 `main` 源码打包试用 `v0.2.0-beta.1`
+### 方式二：从 `main` 源码自行构建打包
 
 ```sh
 git clone https://github.com/PastLantern/dsh-llm-mindmap.git
@@ -72,9 +85,7 @@ npm --prefix frontend install
 npm run pack:win
 ```
 
-`npm run pack:win` 会先编译最新前端界面到 `lib/ui/`，生成 `dsh-llm-mindmap-0.2.0-beta.1.tgz` 并自动校验包内静态资源与配置清单；随后使用 `dsh plugin --profile web add <tgz路径>` 安装即可。
-
-打开 Harness 后，从会话顶栏的导图图标或右侧栏「+ → 伴学导图」进入。首次在空白工作区启动时会自动载入「大模型知识库」和「算法面试刷题库」两个示例。
+`npm run pack:win` 会先编译最新前端界面到 `lib/ui/`，生成 `dsh-llm-mindmap-0.2.0-beta.1.tgz` 并自动校验包内静态资源与配置清单。
 
 ### 方式三：本地独立预览（无需安装 Harness）
 
@@ -91,14 +102,14 @@ npm start
 
 ## 大模型知识库
 
-仓库内收录了 **15 篇节点笔记**和 **11 张配套题卡**，可直接在 GitHub 浏览，从[总览](./nodes/llm-root.md)进入或按主题查阅：
+仓库 [`knowledge-base/`](./knowledge-base/README.md) 目录收录了 **15 篇节点笔记**和 **11 张配套题卡**，可直接在 GitHub 浏览，从[总览](./knowledge-base/nodes/llm-root.md)进入或按主题查阅：
 
 | 主题 | 节点笔记 | 配套题卡 |
 | --- | --- | --- |
-| [模型架构](./nodes/cat-arch.md) | [GQA](./nodes/node-gqa.md)、[RoPE](./nodes/node-rope.md)、[RMSNorm 与 SwiGLU](./nodes/node-norm.md) | [实现 GQA](./problems/prob-gqa-code.md)、[推导 KV 开销](./problems/prob-kv-comp.md)、[推导 RoPE](./problems/prob-rope-math.md)、[计算 SwiGLU 参数量](./problems/prob-norm-swiglu.md) |
-| [后训练](./nodes/cat-post.md) | [SFT 与 LoRA](./nodes/node-sft.md)、[PPO、DPO 与 GRPO](./nodes/node-grpo.md) | [SFT 与 LoRA 排查](./problems/prob-sft-lora.md)、[比较对齐算法](./problems/prob-rl-grpo.md) |
-| [推理系统](./nodes/cat-sys.md) | [KV Cache 与 vLLM](./nodes/node-vllm.md) | [估算显存与吞吐](./problems/prob-kv-roofline.md)、[判断前缀缓存命中](./problems/prob-prefix-caching.md) |
-| [Agent 与 Harness](./nodes/cat-agent.md) | [递归自我改进](./nodes/node-rsi.md)、[闭环与护栏](./nodes/node-rsi-notes.md)、[论文导读](./nodes/node-rsi-papers.md)、[长会话缓存与隔离](./nodes/node-harness.md) | [长会话缓存设计](./problems/prob-harness-cache.md)、[设计自我改进评估](./problems/prob-rsi-guard.md)、[推导 STaR](./problems/prob-rsi-star.md) |
+| [模型架构](./knowledge-base/nodes/cat-arch.md) | [GQA](./knowledge-base/nodes/node-gqa.md)、[RoPE](./knowledge-base/nodes/node-rope.md)、[RMSNorm 与 SwiGLU](./knowledge-base/nodes/node-norm.md) | [实现 GQA](./knowledge-base/problems/prob-gqa-code.md)、[推导 KV 开销](./knowledge-base/problems/prob-kv-comp.md)、[推导 RoPE](./knowledge-base/problems/prob-rope-math.md)、[计算 SwiGLU 参数量](./knowledge-base/problems/prob-norm-swiglu.md) |
+| [后训练](./knowledge-base/nodes/cat-post.md) | [SFT 与 LoRA](./knowledge-base/nodes/node-sft.md)、[PPO、DPO 与 GRPO](./knowledge-base/nodes/node-grpo.md) | [SFT 与 LoRA 排查](./knowledge-base/problems/prob-sft-lora.md)、[比较对齐算法](./knowledge-base/problems/prob-rl-grpo.md) |
+| [推理系统](./knowledge-base/nodes/cat-sys.md) | [KV Cache 与 vLLM](./knowledge-base/nodes/node-vllm.md) | [估算显存与吞吐](./knowledge-base/problems/prob-kv-roofline.md)、[判断前缀缓存命中](./knowledge-base/problems/prob-prefix-caching.md) |
+| [Agent 与 Harness](./knowledge-base/nodes/cat-agent.md) | [递归自我改进](./knowledge-base/nodes/node-rsi.md)、[闭环与护栏](./knowledge-base/nodes/node-rsi-notes.md)、[论文导读](./knowledge-base/nodes/node-rsi-papers.md)、[长会话缓存与隔离](./knowledge-base/nodes/node-harness.md) | [长会话缓存设计](./knowledge-base/problems/prob-harness-cache.md)、[设计自我改进评估](./knowledge-base/problems/prob-rsi-guard.md)、[推导 STaR](./knowledge-base/problems/prob-rsi-star.md) |
 
 ---
 
@@ -124,9 +135,10 @@ npm start
 ├── skills/mindmap-architect/  # Agent 伴学导图组织 Skill 规范
 ├── scripts/pack-dsh.mjs       # 前端构建、.tgz 插件打包与自检脚本
 ├── tests/plugin.test.js       # 后端 API、事务、同步与撤销自动化测试
-├── nodes/ & problems/         # 内置大模型知识库静态 Markdown 版本
+├── knowledge-base/            # 内置大模型知识库静态 Markdown（nodes/ & problems/）
 ├── cordis.patch.yml           # DeepSeek Harness Cordis 插件挂载配置
-└── DESIGN.md                  # V2 架构设计文档
+├── DESIGN.md                  # V2 架构设计文档
+└── README.md                  # 项目说明与安装指南
 ```
 
 常用开发命令：
@@ -143,5 +155,5 @@ npm start
 
 ## 许可
 
-- 仓库内置的知识库笔记与题卡文字（`nodes/`、`problems/`）采用 [CC BY 4.0](./LICENSE)。
+- 仓库内置的知识库笔记与题卡文字（`knowledge-base/`）采用 [CC BY 4.0](./LICENSE)。
 - 插件源码与安装包在 `package.json` 中声明采用 **MIT** 许可；随包分发的第三方组件遵循其各自许可。
