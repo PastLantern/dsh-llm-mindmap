@@ -1,62 +1,97 @@
-# `dsh-llm-mindmap` 架构设计摘要 (V2)
+# `dsh-llm-mindmap` 架构设计文档 (V2 / `v0.2.0-beta.1`)
 
-> 本文件为架构概要。界面、接口和数据约定见 README.md 与 skills/mindmap-architect/SKILL.md。
+> 本文档说明 `dsh-llm-mindmap` 的产品定位、核心机制、前后端模块划分与安全一致性设计。安装与使用说明见 [`README.md`](./README.md)，Agent 组织规范见 [`skills/mindmap-architect/SKILL.md`](./skills/mindmap-architect/SKILL.md)。
 
 ---
 
 ## 1. 核心定位与解决的问题
 
-在学习大模型（LLM 架构、后训练对齐、推理系统、Agent Harness）及跨学科刷题过程中，传统工具存在三层断层：
-1. **只画思维导图**：节点太凝练，缺乏典型例题和边界推演，复习时容易产生“名词熟悉感错觉”。
-2. **笔记越记越长**：初学时的通俗类比、零散追问、最新论文进展和核心骨架混在同一篇正文里，快速复习时抓不住重点；或者概念已经发展成一个大体系，却还挤在父节点里的一小段字里。
-3. **跨主题对话相互串味**：在同一条长对话里切换话题或围绕某道难理解的细节反复追问时，无关历史污染上下文，既消耗 Token 又干扰模型判断。
+在学习大模型（架构、后训练对齐、推理系统、Agent Harness）及跨学科刷题过程中，传统工具往往存在三层断层：
 
-`dsh-llm-mindmap` 将以下能力做成原生 **DeepSeek Harness (`@deepseek-ai/dsh`)** 双端插件：
+1. **只画思维导图**：节点过于凝练，缺少典型例题、边界推导与主动回忆机制，复习时容易产生“名词熟悉感错觉”。
+2. **笔记越记越长**：基础骨架、初学类比、踩坑记录和论文新进展混在同一篇长文里，复习抓不住重点；某个子概念已长成独立体系，却仍挤在父节点正文里。
+3. **长对话相互串味**：在同一条长会话里反复切题或深挖局部细节，历史噪声污染上下文，既消耗 Token 又降低模型回答准确度。
 
----
-
-## 2. 六大核心机制
-
-1. **凝练水平导图 + 双击演进活笔记（`overview` + `blocks[]`）**
-   - 导图画布仅展示掌握度圆点、轻量节点形态标记（`nodeKind`：`知识点 / 核心笔记 / 论文合集 / 开源项目 / 专题目录`）、标题、≤40 字精粹、核心公式与超链接胶囊。
-   - 双击节点展开该节点的活笔记：上方固定沉淀稳定基础框架（`overview`），下方不断追加带演进标签的知识块（`blocks[]`）。
-
-2. **方案 A 单源引用子节点 & 一键「🌱 升格为子节点」**
-   - 当父节点笔记里的某块内容逐渐长成一个独立专题（例如 `RSI 递归自我改进`），可一键升格为子节点。
-   - 父节点原位置保留**单源实时同步引用卡片（`subnode_ref`）**，避免多处复制粘贴造成内容不同步，点击直达子节点并在画布中展开聚焦。
-
-3. **Schema 驱动的自定义学科模板（`⚙️ 模板配置`）**
-   - 典型母题卡不再写死 4 个栏目，而是由当前知识库绑定的 `template` 动态驱动（内置 `大模型 / CS 工程`、`理工科 / 数学物理刷题`、`算法竞赛 / LeetCode`、`通识 / 法学医学概念辨析` 4 套预设，支持自由增删改排序维度和笔记标签）。
-
-4. **共享长期记忆 + 多主会话 + 三级锚定隔离批注**
-   - 多个主会话上下文彼此隔离，但共同读写同一份思维导图长期记忆。
-   - **板块级批注**（挂载在通用框架或某一条笔记块上）、**节点级深挖**、**母题级考问**均支持按锚点隔离上下文：
-     - **分栏模式下**：左侧切换到聚焦视图专攻当前小块（不污染顶部主会话 Tab 栏）；
-     - **全屏复习模式下**：在板块下方原地展开折叠批注偷看当年 AI 举的类比，不撑长复习正文；
-     - **默认复用续聊 + 显式归档重开**：同一锚点再次点开直接续接原讨论；想重新讨论时一键归档并开启新一轮纯净讨论；笔记块升格为子节点时批注随迁。
-
-5. **提案审核入库机制（Proposal Review Queue）**
-   - Agent 不静默直接篡改用户权威导图或笔记，所有新建节点、笔记块、升格建议、母题卡和变式追问统一经 `📥 待审提案` 队列，由用户行内微调确认后才正式入库并同步导出 Obsidian 双链 Markdown（`.llm-mindmap/markdown/`）。
-
-6. **多知识库（Multi-Vault）+ 零 Token 论文预处理**
-   - 每个 Vault 独立一棵导图树与一套学科模板；支持 `.xmind` / `.md` 导图作为新 Vault 导入或合并为某节点的子树。
-   - PDF 论文上传后默认零 Token 落盘，解析阶段在本地切片生成 `toc.json` 目录骨架（~500–800 Token）与章节文本，伴读时按需读取单个小节，整篇拆解提案由一次性隔离 Subagent 完成，保护主会话上下文与成本。
+`dsh-llm-mindmap` 将思维导图、演进活笔记、复习卡、提案审核队列与 Harness 工具/会话能力封装为原生 **DeepSeek Harness (`@deepseek-ai/dsh`)** 双端插件，提供统一、可演进、本地优先的知识长期记忆层。
 
 ---
 
-## 3. 笔记、复习与导图操作
+## 2. 核心设计机制
 
-- **一个子节点就是一篇笔记**：核心框架是第 1 节，每个笔记块依次是第 2、3、4… 节，块内 `###` 小标题编为 N.1、N.2；子节点在上级笔记里占一节（引用卡片）。
-- **小节引用**：正文写 `[[节点ID#笔记块ID>小标题]]`，只存小节本身，显示时换算成当前编号；升格时自动改为指向新子节点，导出时转成 Obsidian 标题链接。
-- **掌握度统一**：有复习卡的节点由卡片汇总（取已测卡片里最弱的一档，还有未测卡时最高算“熟悉”）；没有卡片才手动设置。
-- **复习排期**：卡片带 `due` 日期，打分后分别排到 1 / 3 / 7 天后。
-- **节点操作**：拖动换父节点或调整顺序、删除、移动都可撤销（服务端保存改动前的快照，期间没有新改动才允许撤销）。
-- **前端**：`lib/ui/index.html` 只是外壳，逻辑在 `app.js`，样式在 `app.css`；嵌入 Harness 侧栏（宽度小于 700px）时自动切到窄布局。
+### 2.1 凝练导图 + 大纲双视图 + 演进活笔记（`overview` + `blocks[]`）
+- **节点轻量化展示**：导图节点仅呈现轻量形态标记（`nodeKind`：`concept` 知识点 / `notes` 核心笔记 / `paper` 论文合集 / `repo` 开源项目 / `hub` 专题目录）、小节与卡片计数、掌握度圆点、标题、精粹摘要与核心公式，支持画布与大纲双视图切换及同级聚焦。
+- **一个子节点就是一篇按节编号的活笔记**：`§1` 固定沉淀稳定核心框架（`overview`），下方按顺序追加带演进标签的笔记块（`blocks[]`），块内小标题自动换算为 `N.1`、`N.1.1`。
+- **动态小节引用**：正文支持 `[[节点ID#笔记块ID>小标题]]`（同节点可省节点 ID），渲染时按当前位置实时换算编号，导出 Obsidian Markdown 时自动转换为双链标题链接。
 
-## 4. Harness 会话集成
+### 2.2 单源引用子节点与一键升格（`subnode_ref` & `promote_block`）
+- 当父笔记中的某一小节成长为独立专题时，可一键升格为子节点：
+  - 新子节点以原小节内容初始化核心框架；
+  - 父笔记原位置保留单源实时同步引用卡片（`kind: 'subnode_ref'`），点击直接跳转聚焦；
+  - 指向原小节的跨节引用与挂接讨论随事务自动迁移至新子节点，避免复制粘贴造成内容分叉。
+- 未显式嵌入正文的子节点会在父笔记末尾以「下级笔记」自动列出（不占小节编号）。
 
-- **追问在 Harness 对话里进行**：划词后先写第一个问题，发送时才建讨论和隔离会话，并跳到这个会话；没问就关掉不留痕迹。讨论挂在那句话上，所有主会话共用；`originSessionId` 记下从哪个会话发起，顶栏的「回到原会话」用它。追问会话能用只读的导图和 PDF 工具。
-- **存到导图**：每轮回答下面的按钮读出这一轮的文字，在侧栏打开提案草稿（经 localStorage + BroadcastChannel 交给导图页）。
-- **删除讨论**：删掉这个位置的全部轮次，可撤销；撤销时间过了再删 Harness 会话，Harness 没有删除接口时把会话记为退役（仍只能用只读工具）。
-- **下级笔记**：每篇笔记末尾自动列出没有放进正文的子节点，不占编号。
-- **侧栏笔记作为上下文**：侧栏打开某篇笔记停留 1.5 秒后，主会话提示词里多一段 `<llm-mindmap-focus>`（标题和各节目录）。
+### 2.3 提案审核队列与 A+B+C 落点可视化
+- Agent 不静默修改权威数据，所有结构化写入（`upsert_node`、`append_note_block`、`promote_block`、`attach_problem`、`append_variant`）统一生成待审提案进入审核队列。
+- **审核前预演**：前端通过 `proposalLanding.ts` 计算精确落点（目标父路径、目标 `§N` 节位、升格映射），同时在导图画布上叠加 Diff Banner 并支持通过 `CanvasProposalDrawer` 原地审阅与行内编辑。
+- **采纳后精准定位**：后端采纳提案时在提案对象中记录 `appliedTarget`（精确到 `nodeId` / `blockId` / `problemId`），前端自动高亮新入库位置并提供一键跳转。
+
+### 2.4 Schema 驱动的自定义学科模板与主动回忆复习
+- 每个 Vault 绑定独立的 `template`（内置 `llm`、`stem`、`algo`、`general` 四套预设），动态定义卡片称呼（`cardName`）、笔记演进标签（`noteTags`）与卡片栏目（`cardDimensions`，额外栏目落盘在 `customFields`）。
+- 复习卡带 `due` 到期日，按 `again` / `hard` / `good` 三档打分自动排期（1 / 3 / 7 天后）。
+- **掌握度统一汇总**：有复习卡的节点由卡片自动汇总掌握度（取已测卡片最弱一档，若仍有未测卡片则最高封顶“熟悉”）；无复习卡的节点才允许手动设置。
+
+### 2.5 多知识库、导图导入与零 Token PDF 本地切片
+- `.llm-mindmap/` 下支持多个独立 Vault，互不干扰。
+- 支持 `.xmind` 与 Markdown 大纲导入为新 Vault 或合并为现有节点的子树。
+- PDF 上传后本地落盘并通过可选依赖 `pdfjs-dist` 生成目录骨架（`toc.json`）与分节文本，Agent 通过 `llm_mindmap_read_source_section` 按需读取单个小节，避免整篇 PDF 塞爆主会话上下文。
+
+### 2.6 Harness 共享长期记忆与隔离追问会话
+- 主会话通过 `systemPrompt.context` 注入导图索引 `<llm-mindmap-index>`；用户在侧栏打开某篇笔记停留 1.5 秒后，动态注入 `<llm-mindmap-focus>`（仅含标题与各节目录，正文按需调用 `llm_mindmap_read` 获取）。
+- 后端 `lib/harness-sessions.js` 完整支持锚点/划词隔离会话（创建隔离会话、注入 `<llm-mindmap-anchor>`、仅开放只读工具白名单 `READONLY_TOOLS`、记录 `originSessionId` 与撤销删库后的会话退役）。
+- *当前 Beta 状态注记*：`v0.2.0-beta.1` 前端已完成导图画布与活笔记的轻量化改版，前端侧的划词独立追问入口暂未重新挂载（后端接口保持兼容），计划在后续版本中回归整合。
+
+---
+
+## 3. 系统架构与模块划分
+
+### 3.1 后端与宿主集成（`lib/`，Node.js ≥ 22 ESM + Cordis）
+
+| 模块 | 职责 |
+| --- | --- |
+| `lib/index.js` | Cordis 插件入口（`MindMapHost` / `MindMapService`），注册工具、System Prompt 上下文、Web 路由与 RPC（`writeOverview`、`review`） |
+| `lib/tools.js` | 注册 9 个 `llm_mindmap_*` Harness 工具与 JSON Schema 校验 |
+| `lib/store.js` | 多 Vault 持久化、事务串行化、乐观锁校验、`undoToken` 快照栈与自动导出触发 |
+| `lib/changes.js` | 领域变更纯逻辑（节点/笔记块/升格/卡片/提案/讨论的增删改与 `appliedTarget` 记录） |
+| `lib/schema.js` | Zod 数据契约与 Schema v2 校验 |
+| `lib/markdown.js` | 章节编号计算、`[[...]]` 引用解析与 Obsidian 双链 Markdown 生成 |
+| `lib/markdown-sync.js` | 基于 SHA-256 哈希追踪的非破坏性 Markdown 同步器，保护外部编辑不被覆盖 |
+| `lib/web-ui.js` | REST API 路由、`lib/ui/` 静态资源白名单分发、本机 Owner 鉴权与 CSP 响应头 |
+| `lib/harness-sessions.js` / `lib/thread-messages.js` | Harness 隔离会话管理、只读工具限制、主会话提问与消息同步 |
+| `lib/client.js` | DeepSeek Harness Web 端侧栏挂载、顶栏入口、iframe 生命周期与 `BroadcastChannel` 联动 |
+| `lib/attachments.js` / `lib/pdf.js` / `lib/import-map.js` | 附件上传、PDF 本地解析切片与 `.xmind`/`.md` 导入 |
+| `lib/standalone.js` | 脱离 Harness 运行的本地独立预览 HTTP 服务（默认 `127.0.0.1:3090`） |
+
+### 3.2 前端（`frontend/` → 编译输出至 `lib/ui/`）
+
+前端采用 **React 19 + TypeScript + Vite + `@xyflow/react`** 构建，编译后静态产物与本地 KaTeX 字体统一输出到 `lib/ui/`，由后端静态资源白名单直接托管（无外部 CDN 依赖）：
+
+- **主壳与路由状态**：`main.tsx`（含 `ErrorBoundary`）、`App.tsx`（全局状态、Revision 冲突处理、快捷键、`BroadcastChannel` 监听）、`TopBar.tsx`（多 Vault 切换、四主视图导航、搜索与 AI 调研入口）。
+- **导图与大纲**：`MindMapCanvas.tsx`、`MindMapNode.tsx`、`lib/layout.ts`（React Flow 树形布局、跨节点引用边、待审 Diff 叠加、大纲列表、聚焦与折叠）。
+- **活笔记与渲染**：`NoteDrawer.tsx`（分节读写、升格弹窗、`obsidian://open` 联动）、`MarkdownContent.tsx`、`lib/markdown.ts`（Marked 扩展 + DOMPurify 白名单消毒 + KaTeX 公式 + 动态小节编号）、`lib/highlight.ts`（highlight.js 按需语言注册）。
+- **审阅、复习与资料库**：`CanvasProposalDrawer.tsx`、`ProposalsView.tsx`、`ProposalPreviewBody.tsx`、`lib/proposalLanding.ts`、`ReviewView.tsx`、`LibraryView.tsx`、`Modals.tsx`。
+
+### 3.3 打包与测试
+- `scripts/pack-dsh.mjs`：自动运行 `npm run build:ui`，组装插件包、将 `@deepseek-ai/cordis` 规范写入发布 `package.json`，生成 `.tgz` 并对压缩包内所有必需文件与 `allowedUiFile` 白名单匹配做完整性自检。
+- `tests/plugin.test.js`：基于 Node.js 内置 `node:test` 覆盖示例库加载、节点移动/撤销/防环、小节插排与升格引用迁移、复习排期、提案编辑采纳、`appliedTarget` 落点与非破坏性 Markdown 同步。
+
+---
+
+## 4. 数据一致性与安全边界
+
+1. **乐观并发控制**：写接口携带 `expectedRevision`；多会话并发修改同一 Vault 时服务端返回 `409`，前端刷新最新状态并提示重试，防止静默覆盖。
+2. **可撤销事务**：删除节点/小节/讨论与节点移动等破坏性操作在服务端保存操作前快照并签发 `undoToken`，在无后续新改动前提下支持一键回滚。
+3. **非破坏性 Markdown 导出同步**：`lib/markdown-sync.js` 为每个已导出文件记录上一次导出的 SHA-256 哈希；若目标文件在磁盘上已被外部工具（如 Obsidian）修改，则跳过覆盖，中断恢复或双端并发写时保留 `.conflict-*.md` 副本。
+4. **权限与内容安全**：
+   - 独立 HTTP 模式下校验本机 loopback 与同源请求（拒绝跨站与代理转发头）；Harness 模式下复用 `ctx.connection` / RPC Principal 校验本机 Owner 身份。
+   - 隔离追问会话通过 `agent.ctx.tools.restrict({ allow: READONLY_TOOLS })` 与工具执行前双重鉴权强制限制为只读。
+   - 前端 Markdown 渲染经原始 HTML 转义 + `DOMPurify` 白名单过滤，HTTP 响应附带 `X-Content-Type-Options: nosniff`、`X-Frame-Options: SAMEORIGIN` 与 CSP 策略。
